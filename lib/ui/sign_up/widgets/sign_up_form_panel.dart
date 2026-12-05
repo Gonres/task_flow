@@ -2,9 +2,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../domain/models/user.dart';
 import '../../core/widgets/progress_filled_button.dart';
+import '../../home/widgets/open_home_screen.dart';
 import '../../login/widgets/auth_standalone_field.dart';
 import '../../login/widgets/password_visibility_button.dart';
-import '../../login/widgets/show_signed_in_message.dart';
 import '../view_model/sign_up_view_model.dart';
 
 /// Name, email and password fields with the create-account button. Shows
@@ -22,8 +22,7 @@ class SignUpFormPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ColorScheme colors = Theme.of(context).colorScheme;
-    final TextTheme text = Theme.of(context).textTheme;
+    final ThemeData theme = Theme.of(context);
     final String? errorMessage = viewModel.errorMessage;
 
     return Column(
@@ -77,7 +76,9 @@ class SignUpFormPanel extends StatelessWidget {
           Text(
             errorMessage,
             textAlign: TextAlign.center,
-            style: text.bodyMedium?.copyWith(color: colors.error),
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: theme.colorScheme.error,
+            ),
           ),
           const SizedBox(height: 12),
         ],
@@ -92,14 +93,13 @@ class SignUpFormPanel extends StatelessWidget {
   }
 
   /// Closes the keyboard and creates the account. When the user is signed in
-  /// right away, shows it and returns to the previous screen. Otherwise the
+  /// right away, opens the home screen. Otherwise the
   /// screen shows the errors or the confirmation message from the view model.
   Future<void> _signUp(BuildContext context) async {
     FocusScope.of(context).unfocus();
     final User? user = await viewModel.signUp();
     if (user != null && context.mounted) {
-      showSignedInMessage(context, user);
-      Navigator.of(context).pop();
+      openHomeScreen(context, user);
     }
   }
 }

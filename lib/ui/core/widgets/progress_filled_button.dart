@@ -17,6 +17,7 @@ class ProgressFilledButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
     return FilledButton(
       onPressed: onPressed,
       child: isLoading
@@ -24,7 +25,7 @@ class ProgressFilledButton extends StatelessWidget {
               dimension: 22,
               child: CircularProgressIndicator(
                 strokeWidth: 2.5,
-                color: Theme.of(context).colorScheme.onPrimary,
+                color: theme.colorScheme.onPrimary,
               ),
             )
           : Text(label),

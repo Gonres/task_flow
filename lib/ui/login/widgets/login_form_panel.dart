@@ -2,10 +2,10 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../domain/models/user.dart';
 import '../../core/widgets/progress_filled_button.dart';
+import '../../home/widgets/open_home_screen.dart';
 import '../view_model/login_view_model.dart';
 import 'auth_standalone_field.dart';
 import 'password_visibility_button.dart';
-import 'show_signed_in_message.dart';
 
 /// Email and password fields with the sign-in button. Shows field validation
 /// errors and the error of the last sign-in attempt from [viewModel].
@@ -20,8 +20,7 @@ class LoginFormPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ColorScheme colors = Theme.of(context).colorScheme;
-    final TextTheme text = Theme.of(context).textTheme;
+    final ThemeData theme = Theme.of(context);
     final String? errorMessage = viewModel.errorMessage;
 
     return Column(
@@ -69,7 +68,9 @@ class LoginFormPanel extends StatelessWidget {
           Text(
             errorMessage,
             textAlign: TextAlign.center,
-            style: text.bodyMedium?.copyWith(color: colors.error),
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: theme.colorScheme.error,
+            ),
           ),
         const SizedBox(height: 12),
         ProgressFilledButton(
@@ -82,13 +83,13 @@ class LoginFormPanel extends StatelessWidget {
     );
   }
 
-  /// Closes the keyboard, signs in with the entered credentials and shows the
-  /// result when it succeeds. Failures are shown from the view model's errors.
+  /// Closes the keyboard, signs in with the entered credentials and opens the
+  /// home screen when it succeeds. Failures are shown from the view model's errors.
   Future<void> _signIn(BuildContext context) async {
     FocusScope.of(context).unfocus();
     final User? user = await viewModel.signIn();
     if (user != null && context.mounted) {
-      showSignedInMessage(context, user);
+      openHomeScreen(context, user);
     }
   }
 }

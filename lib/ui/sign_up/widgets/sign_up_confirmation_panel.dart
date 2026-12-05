@@ -11,26 +11,31 @@ class SignUpConfirmationPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ColorScheme colors = Theme.of(context).colorScheme;
-    final TextTheme text = Theme.of(context).textTheme;
+    final ThemeData theme = Theme.of(context);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
         const SizedBox(height: 48),
-        Icon(Icons.mark_email_unread_outlined, size: 64, color: colors.primary),
+        Icon(
+          Icons.mark_email_unread_outlined,
+          size: 64,
+          color: theme.colorScheme.primary,
+        ),
         const SizedBox(height: 24),
         Text(
           'Check your email',
           textAlign: TextAlign.center,
-          style: text.headlineMedium,
+          style: theme.textTheme.headlineMedium,
         ),
         const SizedBox(height: 12),
         Text(
           'We sent a confirmation link to $email. Open it on this phone to '
           'activate your account, then sign in.',
           textAlign: TextAlign.center,
-          style: text.bodyLarge?.copyWith(color: colors.onSurfaceVariant),
+          style: theme.textTheme.bodyLarge?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
         ),
         const SizedBox(height: 32),
         FilledButton(

@@ -73,16 +73,6 @@ class LoginViewModel extends ChangeNotifier {
     );
   }
 
-  /// Signs in with Google. Returns the signed-in user, or null when sign-in
-  /// failed and [errorMessage] says why. Returns null without doing anything
-  /// while another sign-in is in progress.
-  Future<User?> signInWithGoogle() async {
-    if (_isLoading) {
-      return null;
-    }
-    return _run(_authRepository.signInWithGoogle);
-  }
-
   /// Runs the sign-in [action] with [isLoading] set, and returns its user.
   /// Returns null and sets [errorMessage] when it throws: the message of an
   /// `AuthException`, or a generic message for unexpected errors so that

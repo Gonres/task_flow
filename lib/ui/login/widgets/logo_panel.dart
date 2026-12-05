@@ -7,7 +7,7 @@ class LogoPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ColorScheme colors = Theme.of(context).colorScheme;
+    final ThemeData theme = Theme.of(context);
 
     return Row(
       children: <Widget>[
@@ -15,13 +15,13 @@ class LogoPanel extends StatelessWidget {
           width: 44,
           height: 44,
           decoration: BoxDecoration(
-            color: colors.primary,
+            color: theme.colorScheme.primary,
             borderRadius: BorderRadius.circular(10),
           ),
-          child: Icon(Icons.notes_rounded, color: colors.onPrimary),
+          child: Icon(Icons.notes_rounded, color: theme.colorScheme.onPrimary),
         ),
         const SizedBox(width: 10),
-        Text('TaskFlow', style: Theme.of(context).textTheme.headlineSmall),
+        Text('TaskFlow', style: theme.textTheme.headlineSmall),
       ],
     );
   }

@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:task_flow/data/repositories/fake_auth_repository.dart';
 import 'package:task_flow/task_flow_app.dart';
+import 'package:task_flow/ui/home/widgets/home_screen.dart';
 import 'package:task_flow/ui/login/widgets/login_form_panel.dart';
 import 'package:task_flow/ui/login/widgets/sign_up_prompt_panel.dart';
 import 'package:task_flow/ui/sign_up/widgets/sign_up_form_panel.dart';
@@ -50,5 +51,31 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Welcome back'), findsOneWidget);
+  });
+
+  testWidgets('signing in opens the home screen', (WidgetTester tester) async {
+    await tester.pumpWidget(
+      TaskFlowApp(authRepository: FakeAuthRepository(delay: Duration.zero)),
+    );
+
+    await tester.enterText(
+      find.byKey(LoginFormPanel.emailFieldKey),
+      'aisha@taskflow.app',
+    );
+    await tester.enterText(
+      find.byKey(LoginFormPanel.passwordFieldKey),
+      'password123',
+    );
+    await tester.tap(find.byKey(LoginFormPanel.signInButtonKey));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(HomeScreen), findsOneWidget);
+    expect(find.text('Today'), findsWidgets);
+    expect(find.text('No tasks here'), findsOneWidget);
+
+    await tester.tap(find.text('Team'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Team is coming soon'), findsOneWidget);
   });
 }

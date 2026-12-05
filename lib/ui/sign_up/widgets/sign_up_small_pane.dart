@@ -13,19 +13,20 @@ class SignUpSmallPane extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ColorScheme colors = Theme.of(context).colorScheme;
-    final TextTheme text = Theme.of(context).textTheme;
+    final ThemeData theme = Theme.of(context);
 
     return AutofillGroup(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
           const SizedBox(height: 16),
-          Text('Create your account', style: text.headlineLarge),
+          Text('Create your account', style: theme.textTheme.headlineLarge),
           const SizedBox(height: 8),
           Text(
             "Start organizing your team's tasks in minutes.",
-            style: text.bodyLarge?.copyWith(color: colors.onSurfaceVariant),
+            style: theme.textTheme.bodyLarge?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
           ),
           const SizedBox(height: 32),
           SignUpFormPanel(viewModel: viewModel),

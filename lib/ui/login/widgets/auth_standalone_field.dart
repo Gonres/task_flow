@@ -35,10 +35,11 @@ class AuthStandaloneField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        Text(label, style: Theme.of(context).textTheme.titleSmall),
+        Text(label, style: theme.textTheme.titleSmall),
         const SizedBox(height: 8),
         TextField(
           onChanged: onChanged,
