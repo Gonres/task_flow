@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:supabase_flutter/supabase_flutter.dart'
     hide AuthException, User;
 
@@ -10,20 +8,12 @@ import 'auth_repository.dart';
 /// Signs in through Supabase Auth. Translates Supabase errors into
 /// `AuthException`s with messages that are safe to show to the user.
 class SupabaseAuthRepository implements AuthRepository {
-  new({
-    required this._auth,
-    required this._redirectUrl,
-    this._oauthTimeout = const Duration(minutes: 3),
-  });
+  new({required this._auth, required this._redirectUrl});
 
   final GoTrueClient _auth;
 
-  /// Deep link that the browser returns to after Google sign-in.
+  /// Deep link that the email confirmation link returns to.
   final String _redirectUrl;
-
-  /// How long to wait for the user to finish Google sign-in in the browser.
-  /// The browser doesn't report cancellation, so this ends the wait instead.
-  final Duration _oauthTimeout;
 
   /// Signs in with Supabase's email provider. Throws an `AuthException` when
   /// the credentials are wrong, the email isn't confirmed yet, or the server
@@ -47,48 +37,6 @@ class SupabaseAuthRepository implements AuthRepository {
       throw AuthException(_messageForCode(exception.code, exception.message));
     } on AuthRetryableFetchException {
       throw const AuthException(_offlineMessage);
-    }
-  }
-
-  /// Opens Google sign-in in the browser and waits until Supabase reports the
-  /// session from the redirect back into the app. Throws an `AuthException`
-  /// when the browser can't be opened or the user doesn't finish in time.
-  @override
-  Future<User> signInWithGoogle() async {
-    // Subscribe before launching, so that a fast redirect isn't missed.
-    final Future<AuthState> signedIn = _auth.onAuthStateChange
-        .firstWhere(
-          (AuthState state) => state.event == AuthChangeEvent.signedIn,
-        )
-        .timeout(_oauthTimeout);
-    final bool launched;
-    try {
-      launched = await _auth.signInWithOAuth(
-        OAuthProvider.google,
-        redirectTo: _redirectUrl,
-      );
-    } on AuthRetryableFetchException {
-      signedIn.ignore();
-      throw const AuthException(_offlineMessage);
-    }
-    if (!launched) {
-      signedIn.ignore();
-      throw const AuthException("Couldn't open Google sign-in.");
-    }
-    return _awaitGoogleSession(signedIn);
-  }
-
-  /// Returns the user of the session in [signedIn], or throws an
-  /// `AuthException` when it times out or carries no session.
-  Future<User> _awaitGoogleSession(Future<AuthState> signedIn) async {
-    try {
-      final Session? session = (await signedIn).session;
-      if (session == null) {
-        throw const AuthException('Google sign-in failed. Please try again.');
-      }
-      return _toUser(session);
-    } on TimeoutException {
-      throw const AuthException('Google sign-in was cancelled.');
     }
   }
 
@@ -160,8 +108,8 @@ class SupabaseAuthRepository implements AuthRepository {
   }
 
   /// Converts the Supabase user of [session] to the app's user. Takes the name
-  /// from the profile metadata that Google fills in, or from the local part of
-  /// the email when there's none.
+  /// from the `full_name` or `name` profile metadata, or from the local part
+  /// of the email when there's none.
   static User _toUser(Session session) {
     final String email = session.user.email ?? '';
     final Object? name =

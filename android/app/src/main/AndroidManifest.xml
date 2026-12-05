@@ -24,7 +24,7 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
-            <!-- Returns to the app after Google sign-in in the browser. Must
+            <!-- Returns to the app from the email confirmation link. Must
                  match lib/config/auth_redirect_url.dart. -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW"/>

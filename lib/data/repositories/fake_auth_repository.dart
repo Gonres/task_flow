@@ -26,17 +26,6 @@ class FakeAuthRepository implements AuthRepository {
     return User(id: 'user-1', email: email, name: email.split('@').first);
   }
 
-  /// Always succeeds and returns the same fixed demo user.
-  @override
-  Future<User> signInWithGoogle() async {
-    await Future<void>.delayed(delay);
-    return const User(
-      id: 'google-user-1',
-      email: 'aisha@taskflow.app',
-      name: 'Aisha',
-    );
-  }
-
   /// Returns a new signed-in user named [name], as if email confirmation were
   /// turned off. Doesn't remember the account, so signing in later still
   /// needs `password123`.

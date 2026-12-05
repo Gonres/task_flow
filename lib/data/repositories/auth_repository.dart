@@ -10,10 +10,6 @@ abstract class AuthRepository {
     required String password,
   });
 
-  /// Signs in through the Google account flow and returns the signed-in user.
-  /// Throws an `AuthException` when the user cancels or Google rejects it.
-  Future<User> signInWithGoogle();
-
   /// Creates an account with [email] and [password] and stores [name] in the
   /// user's profile. Returns the signed-in user, or null when the backend
   /// first requires the user to confirm the email address through a link sent

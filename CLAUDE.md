@@ -95,6 +95,8 @@ Classes:
   prefix `Secured`.
 * Acronyms and contractions of compound words DO count as one word. For
   instance, a class should be called `HtmlParser` and not `HTMLParser`.
+* If widget needs Theme.of(context), define it once at the beginning of 
+  the build method.
 * Use primary constructors if possible.
 * Use in-body constructors instead of primary if a class already has long
   generic type parameters, extends, with, and implements clauses, adding a large parameter list makes the header hard to read. So if a class has extends or implements or with ... use in-body constructor.
