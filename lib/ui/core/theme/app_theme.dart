@@ -24,6 +24,9 @@ abstract final class AppTheme {
       outline: const Color(0xFF9CA3AF),
       outlineVariant: const Color(0xFFE5E7EB),
       surfaceContainerLow: const Color(0xFFFAFAFA),
+      surfaceContainerHigh: const Color(0xFFF5F6F8),
+      tertiary: const Color(0xFF2E9E5B),
+      onTertiary: Colors.white,
     ),
   );
 
@@ -66,6 +69,17 @@ ThemeData _buildTheme(ColorScheme scheme) {
     ),
     inputDecorationTheme: _buildInputDecorationTheme(scheme, text),
     dividerTheme: DividerThemeData(color: scheme.outlineVariant),
+    floatingActionButtonTheme: FloatingActionButtonThemeData(
+      backgroundColor: scheme.primary,
+      foregroundColor: scheme.onPrimary,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.all(Radius.circular(20)),
+      ),
+    ),
+    navigationBarTheme: NavigationBarThemeData(
+      backgroundColor: scheme.surface,
+      surfaceTintColor: Colors.transparent,
+    ),
   );
 }
 
