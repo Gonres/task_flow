@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import '../../../data/repositories/member_repository.dart';
-import '../../../data/repositories/task_exception.dart';
+import '../../../data/repositories/repository_exception.dart';
 import '../../../data/repositories/task_repository.dart';
 import '../../../domain/models/comment.dart';
 import '../../../domain/models/escalation.dart';
@@ -251,11 +251,11 @@ class TaskDetailViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Shows the message of a `TaskException`, or a generic one for other
+  /// Shows the message of a `RepositoryException`, or a generic one for other
   /// errors, so that internals aren't shown to the user.
   void _onLoadError(Object error) {
     _isLoading = false;
-    _loadError = error is TaskException
+    _loadError = error is RepositoryException
         ? error.message
         : 'The task could not be loaded. Please try again.';
     notifyListeners();

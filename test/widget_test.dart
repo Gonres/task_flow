@@ -2,14 +2,15 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:task_flow/data/repositories/fake_auth_repository.dart';
 import 'package:task_flow/data/repositories/fake_member_repository.dart';
+import 'package:task_flow/data/repositories/fake_project_repository.dart';
 import 'package:task_flow/data/repositories/fake_task_repository.dart';
 import 'package:task_flow/domain/models/priority.dart';
 import 'package:task_flow/domain/models/task_draft.dart';
 import 'package:task_flow/task_flow_app.dart';
 import 'package:task_flow/ui/calendar/widgets/month_day_tile.dart';
+import 'package:task_flow/ui/core/widgets/name_dialog.dart';
 import 'package:task_flow/ui/core/widgets/task_tile.dart';
 import 'package:task_flow/ui/home/widgets/add_status_button.dart';
-import 'package:task_flow/ui/home/widgets/add_status_dialog.dart';
 import 'package:task_flow/ui/home/widgets/add_task_button.dart';
 import 'package:task_flow/ui/home/widgets/home_screen.dart';
 import 'package:task_flow/ui/home/widgets/status_filter_tile.dart';
@@ -23,6 +24,7 @@ import 'package:task_flow/ui/task_filter/widgets/search_button.dart';
 import 'package:task_flow/ui/task_filter/widgets/search_standalone_field.dart';
 import 'package:task_flow/ui/task_form/widgets/new_task_dialog.dart';
 import 'package:task_flow/ui/task_form/widgets/new_task_header_panel.dart';
+import 'package:task_flow/ui/team/widgets/team_small_pane.dart';
 
 void main() {
   testWidgets('login screen shows validation errors on empty submit', (
@@ -33,6 +35,7 @@ void main() {
         authRepository: FakeAuthRepository(delay: Duration.zero),
         taskRepository: FakeTaskRepository(),
         memberRepository: FakeMemberRepository(),
+        projectRepository: FakeProjectRepository(),
       ),
     );
 
@@ -53,6 +56,7 @@ void main() {
         authRepository: FakeAuthRepository(delay: Duration.zero),
         taskRepository: FakeTaskRepository(),
         memberRepository: FakeMemberRepository(),
+        projectRepository: FakeProjectRepository(),
       ),
     );
 
@@ -84,6 +88,7 @@ void main() {
         authRepository: FakeAuthRepository(delay: Duration.zero),
         taskRepository: FakeTaskRepository(),
         memberRepository: FakeMemberRepository(),
+        projectRepository: FakeProjectRepository(),
       ),
     );
 
@@ -102,10 +107,10 @@ void main() {
     expect(find.text('Today'), findsWidgets);
     expect(find.text('No tasks here'), findsOneWidget);
 
-    await tester.tap(find.text('Team'));
+    await tester.tap(find.text('Backlog'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Team is coming soon'), findsOneWidget);
+    expect(find.text('Backlog is coming soon'), findsOneWidget);
   });
 
   testWidgets('the + button creates a task through the new task sheet', (
@@ -117,6 +122,7 @@ void main() {
         authRepository: FakeAuthRepository(delay: Duration.zero),
         taskRepository: tasks,
         memberRepository: FakeMemberRepository(),
+        projectRepository: FakeProjectRepository(),
       ),
     );
     await tester.enterText(
@@ -168,6 +174,7 @@ void main() {
         authRepository: FakeAuthRepository(delay: Duration.zero),
         taskRepository: FakeTaskRepository(),
         memberRepository: FakeMemberRepository(),
+        projectRepository: FakeProjectRepository(),
       ),
     );
     await tester.enterText(
@@ -185,9 +192,9 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(AddStatusButton.buttonKey));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byKey(AddStatusDialog.nameFieldKey), 'Review');
+    await tester.enterText(find.byKey(NameDialog.fieldKey), 'Review');
     await tester.pump();
-    await tester.tap(find.byKey(AddStatusDialog.addButtonKey));
+    await tester.tap(find.byKey(NameDialog.confirmButtonKey));
     await tester.pumpAndSettle();
 
     expect(find.text('Added "Review"'), findsOneWidget);
@@ -212,6 +219,7 @@ void main() {
         authRepository: FakeAuthRepository(delay: Duration.zero),
         taskRepository: tasks,
         memberRepository: FakeMemberRepository(),
+        projectRepository: FakeProjectRepository(),
       ),
     );
     await tester.enterText(
@@ -280,6 +288,7 @@ void main() {
         authRepository: FakeAuthRepository(delay: Duration.zero),
         taskRepository: tasks,
         memberRepository: FakeMemberRepository(),
+        projectRepository: FakeProjectRepository(),
       ),
     );
     await tester.enterText(
@@ -327,6 +336,7 @@ void main() {
         authRepository: FakeAuthRepository(delay: Duration.zero),
         taskRepository: tasks,
         memberRepository: FakeMemberRepository(),
+        projectRepository: FakeProjectRepository(),
       ),
     );
     await tester.enterText(
@@ -364,5 +374,47 @@ void main() {
     expect(find.text('Write release notes'), findsOneWidget);
     expect(find.text('Fix login bug'), findsNothing);
     expect(find.widgetWithText(InputChip, 'Low'), findsOneWidget);
+  });
+
+  testWidgets('an admin manages the team on the Team tab', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      TaskFlowApp(
+        authRepository: FakeAuthRepository(delay: Duration.zero),
+        taskRepository: FakeTaskRepository(),
+        memberRepository: FakeMemberRepository(),
+        projectRepository: FakeProjectRepository(),
+      ),
+    );
+    await tester.enterText(
+      find.byKey(LoginFormPanel.emailFieldKey),
+      'aisha@taskflow.app',
+    );
+    await tester.enterText(
+      find.byKey(LoginFormPanel.passwordFieldKey),
+      'password123',
+    );
+    await tester.tap(find.byKey(LoginFormPanel.signInButtonKey));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Team').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Aisha Khan (you)'), findsOneWidget);
+    expect(find.textContaining('You’re an admin'), findsOneWidget);
+
+    await tester.tap(find.text('Projects'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(TeamSmallPane.newProjectButtonKey));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(NameDialog.fieldKey), 'Mobile App');
+    await tester.pump();
+    await tester.tap(find.byKey(NameDialog.confirmButtonKey));
+    await tester.pumpAndSettle();
+    expect(find.text('Mobile App'), findsOneWidget);
+
+    await tester.tap(find.text('Statuses'));
+    await tester.pumpAndSettle();
+    expect(find.text('Built in · counts as finished'), findsOneWidget);
   });
 }

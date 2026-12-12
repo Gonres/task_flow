@@ -8,10 +8,13 @@ import 'config/supabase_url.dart';
 import 'data/repositories/auth_repository.dart';
 import 'data/repositories/fake_auth_repository.dart';
 import 'data/repositories/fake_member_repository.dart';
+import 'data/repositories/fake_project_repository.dart';
 import 'data/repositories/fake_task_repository.dart';
 import 'data/repositories/member_repository.dart';
+import 'data/repositories/project_repository.dart';
 import 'data/repositories/supabase_auth_repository.dart';
 import 'data/repositories/supabase_member_repository.dart';
+import 'data/repositories/supabase_project_repository.dart';
 import 'data/repositories/supabase_task_repository.dart';
 import 'data/repositories/task_repository.dart';
 import 'task_flow_app.dart';
@@ -23,13 +26,13 @@ Future<void> main() async {
   await SystemChrome.setPreferredOrientations(<DeviceOrientation>[
     DeviceOrientation.portraitUp,
   ]);
-  final (AuthRepository auth, TaskRepository tasks, MemberRepository members) =
-      await _createRepositories();
+  final _Repositories repositories = await _createRepositories();
   runApp(
     TaskFlowApp(
-      authRepository: auth,
-      taskRepository: tasks,
-      memberRepository: members,
+      authRepository: repositories.auth,
+      taskRepository: repositories.tasks,
+      memberRepository: repositories.members,
+      projectRepository: repositories.projects,
     ),
   );
 }
@@ -37,25 +40,38 @@ Future<void> main() async {
 /// Connects to Supabase and returns its repositories. Falls back to the fake
 /// backend when no Supabase keys were passed at build time, so that the app
 /// still runs without a project.
-Future<(AuthRepository, TaskRepository, MemberRepository)>
-_createRepositories() async {
+Future<_Repositories> _createRepositories() async {
   if (supabaseUrl.isEmpty || supabasePublishableKey.isEmpty) {
     debugPrint(
       'Supabase keys missing, using fake repositories. '
       'Run with --dart-define-from-file=supabase.json to connect.',
     );
-    return (FakeAuthRepository(), FakeTaskRepository(), FakeMemberRepository());
+    return (
+      auth: FakeAuthRepository(),
+      tasks: FakeTaskRepository(),
+      members: FakeMemberRepository(),
+      projects: FakeProjectRepository(),
+    );
   }
   final Supabase supabase = await Supabase.initialize(
     url: supabaseUrl,
     publishableKey: supabasePublishableKey,
   );
   return (
-    SupabaseAuthRepository(
+    auth: SupabaseAuthRepository(
       auth: supabase.client.auth,
       redirectUrl: authRedirectUrl,
     ),
-    SupabaseTaskRepository(client: supabase.client),
-    SupabaseMemberRepository(client: supabase.client),
+    tasks: SupabaseTaskRepository(client: supabase.client),
+    members: SupabaseMemberRepository(client: supabase.client),
+    projects: SupabaseProjectRepository(client: supabase.client),
   );
 }
+
+/// The app's repositories, all backed by the same backend.
+typedef _Repositories = ({
+  AuthRepository auth,
+  TaskRepository tasks,
+  MemberRepository members,
+  ProjectRepository projects,
+});

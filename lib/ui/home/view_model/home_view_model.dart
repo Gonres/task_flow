@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
-import '../../../data/repositories/task_exception.dart';
+import '../../../data/repositories/repository_exception.dart';
 import '../../../data/repositories/task_repository.dart';
 import '../../../domain/models/default_task_statuses.dart';
 import '../../../domain/models/scheduled_task.dart';
@@ -259,11 +259,11 @@ class HomeViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Shows the message of a `TaskException`, or a generic one for other
+  /// Shows the message of a `RepositoryException`, or a generic one for other
   /// errors, so that internals aren't shown to the user.
   void _onStreamError(Object error) {
     _isLoading = false;
-    _loadError = error is TaskException
+    _loadError = error is RepositoryException
         ? error.message
         : 'The tasks could not be loaded. Please try again.';
     notifyListeners();

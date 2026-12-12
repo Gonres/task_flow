@@ -1,6 +1,6 @@
 import 'package:flutter/foundation.dart';
 
-import '../../../data/repositories/task_exception.dart';
+import '../../../data/repositories/repository_exception.dart';
 import '../../../data/repositories/task_repository.dart';
 import '../../../domain/models/priority.dart';
 import '../../../domain/models/recurrence_frequency.dart';
@@ -168,7 +168,7 @@ class TaskFormViewModel extends ChangeNotifier {
     notifyListeners();
     try {
       return await _taskRepository.createTask(_draft());
-    } on TaskException catch (exception) {
+    } on RepositoryException catch (exception) {
       _errorMessage = exception.message;
       return null;
     } catch (_) {

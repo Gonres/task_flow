@@ -7,6 +7,8 @@ import '../../calendar/widgets/calendar_small_pane.dart';
 import '../../core/widgets/repository_scope.dart';
 import '../../task_filter/view_model/task_filter_view_model.dart';
 import '../../task_form/widgets/show_new_task_dialog.dart';
+import '../../team/view_model/team_view_model.dart';
+import '../../team/widgets/team_small_pane.dart';
 import '../view_model/home_tab.dart';
 import '../view_model/home_view_model.dart';
 import 'add_task_button.dart';
@@ -14,8 +16,8 @@ import 'coming_soon_placeholder.dart';
 import 'home_navigation_panel.dart';
 import 'home_small_pane.dart';
 
-/// Screen shown after sign-in: today's board and the calendar, with the
-/// bottom navigation to the other sections. Owns their view models, so that
+/// Screen shown after sign-in: today's board, the calendar and the team,
+/// with the bottom navigation between them. Owns their view models, so that
 /// the state is dropped when the user leaves the screen.
 class HomeScreen extends StatefulWidget {
   const new({super.key, required this.user});
@@ -27,7 +29,7 @@ class HomeScreen extends StatefulWidget {
 }
 
 /// Creates the board's view model when the screen opens and the calendar's
-/// the first time its tab is shown, and disposes both on close.
+/// and team's the first time their tab is shown, and disposes all on close.
 class _HomeScreenState extends State<HomeScreen> {
   late final TaskFilterViewModel _filterViewModel = TaskFilterViewModel(
     memberRepository: RepositoryScope.membersOf(context),
@@ -51,10 +53,23 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  TeamViewModel? _teamViewModel;
+
+  /// The team tab's view model, created on first use.
+  TeamViewModel get _team {
+    return _teamViewModel ??= TeamViewModel(
+      memberRepository: RepositoryScope.membersOf(context),
+      projectRepository: RepositoryScope.projectsOf(context),
+      taskRepository: RepositoryScope.tasksOf(context),
+      user: widget.user,
+    );
+  }
+
   @override
   void dispose() {
     _viewModel.dispose();
     _calendarViewModel?.dispose();
+    _teamViewModel?.dispose();
     _filterViewModel.dispose();
     super.dispose();
   }
@@ -72,7 +87,7 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   /// Returns the scaffold with the body of the selected tab. The today and
-  /// calendar tabs have content and a button to add tasks so far.
+  /// calendar tabs also get the button to add tasks.
   Widget _buildScaffold(BuildContext context, Widget? child) {
     final HomeTab tab = _viewModel.selectedTab;
 
@@ -100,8 +115,14 @@ class _HomeScreenState extends State<HomeScreen> {
             return CalendarSmallPane(viewModel: _calendar);
           },
         );
-      case HomeTab.backlog:
       case HomeTab.team:
+        return ListenableBuilder(
+          listenable: _team,
+          builder: (BuildContext context, Widget? child) {
+            return TeamSmallPane(viewModel: _team);
+          },
+        );
+      case HomeTab.backlog:
         return ComingSoonPlaceholder(section: tab.label);
     }
   }

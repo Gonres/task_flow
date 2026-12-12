@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../data/repositories/member_repository.dart';
+import '../../../data/repositories/project_repository.dart';
 import '../../../data/repositories/task_repository.dart';
 
 /// Makes the app's repositories available to every screen below it, so that
@@ -13,11 +14,13 @@ class RepositoryScope extends InheritedWidget {
     super.key,
     required this.taskRepository,
     required this.memberRepository,
+    required this.projectRepository,
     required super.child,
   });
 
   final TaskRepository taskRepository;
   final MemberRepository memberRepository;
+  final ProjectRepository projectRepository;
 
   static TaskRepository tasksOf(BuildContext context) {
     return _of(context).taskRepository;
@@ -25,6 +28,10 @@ class RepositoryScope extends InheritedWidget {
 
   static MemberRepository membersOf(BuildContext context) {
     return _of(context).memberRepository;
+  }
+
+  static ProjectRepository projectsOf(BuildContext context) {
+    return _of(context).projectRepository;
   }
 
   /// Returns the nearest scope above [context]. Fails when there is none,
@@ -39,6 +46,7 @@ class RepositoryScope extends InheritedWidget {
   @override
   bool updateShouldNotify(RepositoryScope oldWidget) {
     return taskRepository != oldWidget.taskRepository ||
-        memberRepository != oldWidget.memberRepository;
+        memberRepository != oldWidget.memberRepository ||
+        projectRepository != oldWidget.projectRepository;
   }
 }

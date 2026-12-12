@@ -13,12 +13,12 @@ import '../../domain/models/task_draft.dart';
 import '../../domain/models/task_occurrence.dart';
 import '../../domain/models/task_status.dart';
 import '../../domain/services/schedule_range.dart';
-import 'task_exception.dart';
 import 'task_repository.dart';
+import 'translate_supabase_errors.dart';
 
 /// Stores tasks in the Supabase tables of the `create_tasks` migration.
 /// Row-level security decides what the signed-in user may change; rejected
-/// changes surface as `TaskException`s.
+/// changes surface as `RepositoryException`s.
 class SupabaseTaskRepository implements TaskRepository {
   new({required this._client});
 
@@ -44,7 +44,7 @@ class SupabaseTaskRepository implements TaskRepository {
     required String name,
     required int order,
   }) async {
-    final Map<String, dynamic> row = await _translateErrors(() {
+    final Map<String, dynamic> row = await translateSupabaseErrors(() {
       return _client
           .from('task_statuses')
           .insert(<String, Object>{'name': name, 'sort_order': order})
@@ -57,6 +57,31 @@ class SupabaseTaskRepository implements TaskRepository {
   @override
   Stream<List<ScheduledTask>> streamScheduledTasks(DateTime date) {
     return streamScheduledTasksBetween(first: date, last: date);
+  }
+
+  @override
+  Future<void> renameStatus({
+    required String statusId,
+    required String name,
+  }) async {
+    await translateSupabaseErrors(() {
+      return _client
+          .from('task_statuses')
+          .update(<String, Object>{'name': name})
+          .eq('id', statusId);
+    });
+  }
+
+  /// Calls the `delete_status` database function, which moves the status's
+  /// tasks to the first status before deleting it.
+  @override
+  Future<void> deleteStatus(String statusId) async {
+    await translateSupabaseErrors(() {
+      return _client.rpc<void>(
+        'delete_status',
+        params: <String, Object>{'p_status_id': statusId},
+      );
+    });
   }
 
   /// Loads the range once, then reloads it whenever a task, assignee or
@@ -84,7 +109,7 @@ class SupabaseTaskRepository implements TaskRepository {
   /// assignees and a one-time task's occurrence in a single transaction.
   @override
   Future<Task> createTask(TaskDraft draft) async {
-    final Map<String, dynamic> row = await _translateErrors(() {
+    final Map<String, dynamic> row = await translateSupabaseErrors(() {
       return _client.rpc<Map<String, dynamic>>(
         'create_task',
         params: <String, Object?>{
@@ -111,7 +136,7 @@ class SupabaseTaskRepository implements TaskRepository {
     required DateTime date,
     required String statusId,
   }) async {
-    await _translateErrors(() {
+    await translateSupabaseErrors(() {
       return _client.from('task_occurrences').upsert(<String, Object>{
         'task_id': taskId,
         'date': _formatDate(date),
@@ -127,7 +152,7 @@ class SupabaseTaskRepository implements TaskRepository {
     required String taskId,
     required List<String> userIds,
   }) async {
-    await _translateErrors(() {
+    await translateSupabaseErrors(() {
       return _client.rpc<void>(
         'set_task_assignees',
         params: <String, Object>{'p_task_id': taskId, 'p_user_ids': userIds},
@@ -152,7 +177,7 @@ class SupabaseTaskRepository implements TaskRepository {
     required String taskId,
     required String title,
   }) async {
-    await _translateErrors(() {
+    await translateSupabaseErrors(() {
       return _client.from('subtasks').insert(<String, Object>{
         'task_id': taskId,
         'title': title,
@@ -165,7 +190,7 @@ class SupabaseTaskRepository implements TaskRepository {
     required String subtaskId,
     required bool isDone,
   }) async {
-    await _translateErrors(() {
+    await translateSupabaseErrors(() {
       return _client
           .from('subtasks')
           .update(<String, Object>{'is_done': isDone})
@@ -192,7 +217,7 @@ class SupabaseTaskRepository implements TaskRepository {
     required String taskId,
     required String text,
   }) async {
-    await _translateErrors(() {
+    await translateSupabaseErrors(() {
       return _client.from('comments').insert(<String, Object>{
         'task_id': taskId,
         'text': text,
@@ -204,7 +229,7 @@ class SupabaseTaskRepository implements TaskRepository {
   /// tasks of the whole team in one transaction.
   @override
   Future<int> processOverdueTasks(DateTime today) {
-    return _translateErrors(() {
+    return translateSupabaseErrors(() {
       return _client.rpc<int>(
         'process_overdue_tasks',
         params: <String, Object>{'p_today': _formatDate(today)},
@@ -220,7 +245,7 @@ class SupabaseTaskRepository implements TaskRepository {
     required DateTime from,
     required DateTime to,
   }) async {
-    await _translateErrors(() {
+    await translateSupabaseErrors(() {
       return _client
           .from('task_occurrences')
           .update(<String, Object>{'date': _formatDate(to)})
@@ -258,24 +283,25 @@ class SupabaseTaskRepository implements TaskRepository {
     DateTime last,
   ) async {
     final String lastDay = _formatDate(last);
-    final List<Map<String, dynamic>> occurrenceRows = await _translateErrors(
-      () {
-        return _client
-            .from('task_occurrences')
-            .select('task_id, date, status_id')
-            .gte('date', _formatDate(first))
-            .lte('date', lastDay);
-      },
-    );
+    final List<Map<String, dynamic>> occurrenceRows =
+        await translateSupabaseErrors(() {
+          return _client
+              .from('task_occurrences')
+              .select('task_id, date, status_id')
+              .gte('date', _formatDate(first))
+              .lte('date', lastDay);
+        });
     final List<TaskOccurrence> occurrences = occurrenceRows
         .map(_toOccurrence)
         .toList();
-    final List<Map<String, dynamic>> taskRows = await _translateErrors(() {
-      return _client
-          .from('tasks')
-          .select(_taskColumns)
-          .or(_scheduledTasksFilter(lastDay, occurrences));
-    });
+    final List<Map<String, dynamic>> taskRows = await translateSupabaseErrors(
+      () {
+        return _client
+            .from('tasks')
+            .select(_taskColumns)
+            .or(_scheduledTasksFilter(lastDay, occurrences));
+      },
+    );
     return scheduleRange(
       first: DateTime(first.year, first.month, first.day),
       last: DateTime(last.year, last.month, last.day),
@@ -299,35 +325,6 @@ class SupabaseTaskRepository implements TaskRepository {
         .toSet()
         .join(',');
     return 'id.in.($ids),$recurring';
-  }
-
-  /// Runs [request] and turns Supabase failures into `TaskException`s with
-  /// messages that are safe to show.
-  static Future<T> _translateErrors<T>(Future<T> Function() request) async {
-    try {
-      return await request();
-    } on PostgrestException catch (exception) {
-      throw TaskException(_messageForCode(exception.code));
-    } on Exception {
-      throw const TaskException(_offlineMessage);
-    }
-  }
-
-  static const String _offlineMessage =
-      "Can't reach the server. Check your connection and try again.";
-
-  /// Returns a user-facing message for the Postgres error [code].
-  static String _messageForCode(String? code) {
-    switch (code) {
-      case '42501':
-        return "You don't have permission to change this task.";
-      case '23503':
-        return 'The project, type or member no longer exists.';
-      case '23514':
-        return 'Some task details are invalid.';
-      default:
-        return 'The task could not be saved. Please try again.';
-    }
   }
 
   /// Formats [date] as `YYYY-MM-DD`, the format of Postgres `date` columns.

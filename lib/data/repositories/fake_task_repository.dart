@@ -13,7 +13,7 @@ import '../../domain/services/date_only.dart';
 import '../../domain/services/days_between.dart';
 import '../../domain/services/schedule_day.dart';
 import '../../domain/services/schedule_range.dart';
-import 'task_exception.dart';
+import 'repository_exception.dart';
 import 'task_repository.dart';
 
 /// In-memory implementation for tests and for running the app without
@@ -55,6 +55,54 @@ class FakeTaskRepository implements TaskRepository {
       ..sort((TaskStatus a, TaskStatus b) => a.order.compareTo(b.order));
     _changes.add(null);
     return status;
+  }
+
+  @override
+  Future<void> renameStatus({
+    required String statusId,
+    required String name,
+  }) async {
+    await _simulateLatency();
+    final int index = _statuses.indexWhere((TaskStatus s) => s.id == statusId);
+    if (index >= 0) {
+      final TaskStatus old = _statuses[index];
+      _statuses[index] = TaskStatus(
+        id: old.id,
+        name: name,
+        order: old.order,
+        isDone: old.isDone,
+        isDefault: old.isDefault,
+      );
+      _changes.add(null);
+    }
+  }
+
+  /// Deletes like the `delete_status` database function does.
+  @override
+  Future<void> deleteStatus(String statusId) async {
+    await _simulateLatency();
+    final TaskStatus? status = _statuses
+        .where((TaskStatus s) => s.id == statusId)
+        .firstOrNull;
+    if (status == null) {
+      return;
+    }
+    if (status.isDefault) {
+      throw const RepositoryException("Default statuses can't be deleted.");
+    }
+    _statuses.remove(status);
+    final String fallback = _statuses.first.id;
+    for (int i = 0; i < _occurrences.length; i++) {
+      final TaskOccurrence occurrence = _occurrences[i];
+      if (occurrence.statusId == statusId) {
+        _occurrences[i] = TaskOccurrence(
+          taskId: occurrence.taskId,
+          date: occurrence.date,
+          statusId: fallback,
+        );
+      }
+    }
+    _changes.add(null);
   }
 
   /// Emits the tasks on [date] right away and after every change. Ignores
@@ -158,7 +206,7 @@ class FakeTaskRepository implements TaskRepository {
   }) async {
     await _simulateLatency();
     if (userIds.isEmpty) {
-      throw const TaskException('A task needs at least one assignee.');
+      throw const RepositoryException('A task needs at least one assignee.');
     }
     final Task? task = _tasks[taskId];
     if (task != null) {

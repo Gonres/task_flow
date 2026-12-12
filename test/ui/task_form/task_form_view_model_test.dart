@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:task_flow/data/repositories/fake_task_repository.dart';
-import 'package:task_flow/data/repositories/task_exception.dart';
+import 'package:task_flow/data/repositories/repository_exception.dart';
 import 'package:task_flow/domain/models/priority.dart';
 import 'package:task_flow/domain/models/recurrence_frequency.dart';
 import 'package:task_flow/domain/models/scheduled_task.dart';
@@ -22,7 +22,7 @@ class _FailingTaskRepository extends FakeTaskRepository {
 
   @override
   Future<Task> createTask(TaskDraft draft) async {
-    throw TaskException(message);
+    throw RepositoryException(message);
   }
 }
 

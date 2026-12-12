@@ -7,7 +7,7 @@ import '../../domain/models/task_status.dart';
 
 /// Contract for storing tasks. View models depend only on this, so the
 /// backend can be swapped for a fake in tests and during development.
-/// Methods throw a `TaskException` when the backend rejects a change or
+/// Methods throw a `RepositoryException` when the backend rejects a change or
 /// can't be reached.
 abstract class TaskRepository {
   /// Emits the team's workflow statuses in order, and again whenever one is
@@ -18,6 +18,14 @@ abstract class TaskRepository {
   /// returns it. It is never finished, so the end-of-day rule still moves
   /// tasks that are in it.
   Future<TaskStatus> createStatus({required String name, required int order});
+
+  /// Renames the status with [statusId] to [name]. Only admins may do this.
+  Future<void> renameStatus({required String statusId, required String name});
+
+  /// Deletes the custom status with [statusId] after moving its tasks to the
+  /// first status, so that no task is left without a column. Only admins
+  /// may do this, and default statuses can't be deleted.
+  Future<void> deleteStatus(String statusId);
 
   /// Emits the tasks scheduled on [date], highest priority first, and again
   /// whenever any of them changes. [date] must be without time of day.
@@ -54,7 +62,7 @@ abstract class TaskRepository {
   });
 
   /// Replaces the assignees of the task with [taskId] by [userIds]. Throws a
-  /// `TaskException` when [userIds] is empty, because every task needs
+  /// `RepositoryException` when [userIds] is empty, because every task needs
   /// someone responsible for it.
   Future<void> updateAssignees({
     required String taskId,

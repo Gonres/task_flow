@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:task_flow/data/repositories/fake_member_repository.dart';
 import 'package:task_flow/data/repositories/fake_task_repository.dart';
-import 'package:task_flow/data/repositories/task_exception.dart';
+import 'package:task_flow/data/repositories/repository_exception.dart';
 import 'package:task_flow/domain/models/priority.dart';
 import 'package:task_flow/domain/models/recurrence_frequency.dart';
 import 'package:task_flow/domain/models/scheduled_task.dart';
@@ -23,7 +23,7 @@ class _ReadOnlyStatusRepository extends FakeTaskRepository {
     required DateTime date,
     required String statusId,
   }) async {
-    throw const TaskException('No permission');
+    throw const RepositoryException('No permission');
   }
 }
 
