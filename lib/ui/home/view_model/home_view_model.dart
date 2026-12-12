@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import '../../../domain/models/default_task_statuses.dart';
 import '../../../domain/models/task_status.dart';
 import '../../../domain/models/user.dart';
+import '../../../domain/services/date_only.dart';
 import '../../core/format/format_long_date.dart';
 import '../../core/format/weekday_names.dart';
 import 'home_tab.dart';
@@ -18,7 +19,7 @@ class HomeViewModel extends ChangeNotifier {
     required this.user,
     DateTime? today,
     this.statuses = defaultTaskStatuses,
-  }) : _today = _dateOnly(today ?? DateTime.now());
+  }) : _today = dateOnly(today ?? DateTime.now());
 
   /// The signed-in user shown in the header.
   final User user;
@@ -66,7 +67,7 @@ class HomeViewModel extends ChangeNotifier {
 
   /// Shows the tasks of [date], ignoring its time of day.
   void selectDate(DateTime date) {
-    _selectedDate = _dateOnly(date);
+    _selectedDate = dateOnly(date);
     notifyListeners();
   }
 
@@ -80,11 +81,5 @@ class HomeViewModel extends ChangeNotifier {
   void selectTab(HomeTab tab) {
     _selectedTab = tab;
     notifyListeners();
-  }
-
-  /// Returns midnight of [date], so that days compare equal regardless of
-  /// their time.
-  static DateTime _dateOnly(DateTime date) {
-    return DateTime(date.year, date.month, date.day);
   }
 }

@@ -1,18 +1,25 @@
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:task_flow/data/repositories/fake_auth_repository.dart';
+import 'package:task_flow/data/repositories/fake_task_repository.dart';
 import 'package:task_flow/task_flow_app.dart';
+import 'package:task_flow/ui/home/widgets/add_task_button.dart';
 import 'package:task_flow/ui/home/widgets/home_screen.dart';
 import 'package:task_flow/ui/login/widgets/login_form_panel.dart';
 import 'package:task_flow/ui/login/widgets/sign_up_prompt_panel.dart';
 import 'package:task_flow/ui/sign_up/widgets/sign_up_form_panel.dart';
+import 'package:task_flow/ui/task_form/widgets/new_task_dialog.dart';
+import 'package:task_flow/ui/task_form/widgets/new_task_header_panel.dart';
 
 void main() {
   testWidgets('login screen shows validation errors on empty submit', (
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(
-      TaskFlowApp(authRepository: FakeAuthRepository(delay: Duration.zero)),
+      TaskFlowApp(
+        authRepository: FakeAuthRepository(delay: Duration.zero),
+        taskRepository: FakeTaskRepository(),
+      ),
     );
 
     expect(find.text('Welcome back'), findsOneWidget);
@@ -28,7 +35,10 @@ void main() {
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(
-      TaskFlowApp(authRepository: FakeAuthRepository(delay: Duration.zero)),
+      TaskFlowApp(
+        authRepository: FakeAuthRepository(delay: Duration.zero),
+        taskRepository: FakeTaskRepository(),
+      ),
     );
 
     await tester.ensureVisible(
@@ -55,7 +65,10 @@ void main() {
 
   testWidgets('signing in opens the home screen', (WidgetTester tester) async {
     await tester.pumpWidget(
-      TaskFlowApp(authRepository: FakeAuthRepository(delay: Duration.zero)),
+      TaskFlowApp(
+        authRepository: FakeAuthRepository(delay: Duration.zero),
+        taskRepository: FakeTaskRepository(),
+      ),
     );
 
     await tester.enterText(
@@ -77,5 +90,45 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Team is coming soon'), findsOneWidget);
+  });
+
+  testWidgets('the + button creates a task through the new task sheet', (
+    WidgetTester tester,
+  ) async {
+    final FakeTaskRepository tasks = FakeTaskRepository();
+    await tester.pumpWidget(
+      TaskFlowApp(
+        authRepository: FakeAuthRepository(delay: Duration.zero),
+        taskRepository: tasks,
+      ),
+    );
+    await tester.enterText(
+      find.byKey(LoginFormPanel.emailFieldKey),
+      'aisha@taskflow.app',
+    );
+    await tester.enterText(
+      find.byKey(LoginFormPanel.passwordFieldKey),
+      'password123',
+    );
+    await tester.tap(find.byKey(LoginFormPanel.signInButtonKey));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(AddTaskButton.buttonKey));
+    await tester.pumpAndSettle();
+    expect(find.text('New task'), findsOneWidget);
+
+    await tester.tap(find.byKey(NewTaskHeaderPanel.saveButtonKey));
+    await tester.pump();
+    expect(find.text('Enter a title'), findsOneWidget);
+
+    await tester.enterText(
+      find.byKey(NewTaskDialog.titleFieldKey),
+      'Prepare demo',
+    );
+    await tester.tap(find.byKey(NewTaskHeaderPanel.saveButtonKey));
+    await tester.pumpAndSettle();
+
+    expect(find.text('New task'), findsNothing);
+    expect(find.text('Created "Prepare demo"'), findsOneWidget);
   });
 }

@@ -1,14 +1,18 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Floating "+" button that will open the new task form.
+/// Floating "+" button that opens the new task form through [onPressed].
 class AddTaskButton extends StatelessWidget {
-  const new({super.key});
+  const new({super.key, required this.onPressed});
+
+  static const Key buttonKey = Key('addTaskButton');
+
+  final VoidCallback onPressed;
 
   @override
   Widget build(BuildContext context) {
     return FloatingActionButton(
-      // TODO: open the new task form.
-      onPressed: () {},
+      key: buttonKey,
+      onPressed: onPressed,
       tooltip: 'Add task',
       child: const Icon(Icons.add_rounded),
     );

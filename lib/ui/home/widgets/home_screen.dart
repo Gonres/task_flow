@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../domain/models/user.dart';
+import '../../task_form/widgets/show_new_task_dialog.dart';
 import '../view_model/home_tab.dart';
 import '../view_model/home_view_model.dart';
 import 'add_task_button.dart';
@@ -55,11 +56,22 @@ class _HomeScreenState extends State<HomeScreen> {
             ? HomeSmallPane(viewModel: _viewModel)
             : ComingSoonPlaceholder(section: tab.label),
       ),
-      floatingActionButton: tab == HomeTab.today ? const AddTaskButton() : null,
+      floatingActionButton: tab == HomeTab.today
+          ? AddTaskButton(onPressed: () => _openNewTask(context))
+          : null,
       bottomNavigationBar: HomeNavigationPanel(
         selectedTab: tab,
         onTabSelected: _viewModel.selectTab,
       ),
+    );
+  }
+
+  /// Opens the new task form, starting on the day shown on the board.
+  void _openNewTask(BuildContext context) {
+    showNewTaskDialog(
+      context,
+      user: widget.user,
+      initialDate: _viewModel.selectedDate,
     );
   }
 }

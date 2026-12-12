@@ -7,7 +7,10 @@ import 'config/supabase_publishable_key.dart';
 import 'config/supabase_url.dart';
 import 'data/repositories/auth_repository.dart';
 import 'data/repositories/fake_auth_repository.dart';
+import 'data/repositories/fake_task_repository.dart';
 import 'data/repositories/supabase_auth_repository.dart';
+import 'data/repositories/supabase_task_repository.dart';
+import 'data/repositories/task_repository.dart';
 import 'task_flow_app.dart';
 
 /// Locks the app to portrait, because it's designed for phones only, and
@@ -17,26 +20,31 @@ Future<void> main() async {
   await SystemChrome.setPreferredOrientations(<DeviceOrientation>[
     DeviceOrientation.portraitUp,
   ]);
-  runApp(TaskFlowApp(authRepository: await _createAuthRepository()));
+  final (AuthRepository auth, TaskRepository tasks) =
+      await _createRepositories();
+  runApp(TaskFlowApp(authRepository: auth, taskRepository: tasks));
 }
 
-/// Connects to Supabase and returns its repository. Falls back to the fake
+/// Connects to Supabase and returns its repositories. Falls back to the fake
 /// backend when no Supabase keys were passed at build time, so that the app
 /// still runs without a project.
-Future<AuthRepository> _createAuthRepository() async {
+Future<(AuthRepository, TaskRepository)> _createRepositories() async {
   if (supabaseUrl.isEmpty || supabasePublishableKey.isEmpty) {
     debugPrint(
-      'Supabase keys missing, using FakeAuthRepository. '
+      'Supabase keys missing, using fake repositories. '
       'Run with --dart-define-from-file=supabase.json to connect.',
     );
-    return FakeAuthRepository();
+    return (FakeAuthRepository(), FakeTaskRepository());
   }
   final Supabase supabase = await Supabase.initialize(
     url: supabaseUrl,
     publishableKey: supabasePublishableKey,
   );
-  return SupabaseAuthRepository(
-    auth: supabase.client.auth,
-    redirectUrl: authRedirectUrl,
+  return (
+    SupabaseAuthRepository(
+      auth: supabase.client.auth,
+      redirectUrl: authRedirectUrl,
+    ),
+    SupabaseTaskRepository(client: supabase.client),
   );
 }

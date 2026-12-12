@@ -150,8 +150,7 @@ class SupabaseTaskRepository implements TaskRepository {
     String day,
     List<TaskOccurrence> occurrences,
   ) {
-    final String recurring =
-        'and(recurrence.not.is.null,start_date.lte.$day)';
+    final String recurring = 'and(recurrence.not.is.null,start_date.lte.$day)';
     if (occurrences.isEmpty) {
       return recurring;
     }
