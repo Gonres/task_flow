@@ -7,8 +7,11 @@ import 'config/supabase_publishable_key.dart';
 import 'config/supabase_url.dart';
 import 'data/repositories/auth_repository.dart';
 import 'data/repositories/fake_auth_repository.dart';
+import 'data/repositories/fake_member_repository.dart';
 import 'data/repositories/fake_task_repository.dart';
+import 'data/repositories/member_repository.dart';
 import 'data/repositories/supabase_auth_repository.dart';
+import 'data/repositories/supabase_member_repository.dart';
 import 'data/repositories/supabase_task_repository.dart';
 import 'data/repositories/task_repository.dart';
 import 'task_flow_app.dart';
@@ -20,21 +23,28 @@ Future<void> main() async {
   await SystemChrome.setPreferredOrientations(<DeviceOrientation>[
     DeviceOrientation.portraitUp,
   ]);
-  final (AuthRepository auth, TaskRepository tasks) =
+  final (AuthRepository auth, TaskRepository tasks, MemberRepository members) =
       await _createRepositories();
-  runApp(TaskFlowApp(authRepository: auth, taskRepository: tasks));
+  runApp(
+    TaskFlowApp(
+      authRepository: auth,
+      taskRepository: tasks,
+      memberRepository: members,
+    ),
+  );
 }
 
 /// Connects to Supabase and returns its repositories. Falls back to the fake
 /// backend when no Supabase keys were passed at build time, so that the app
 /// still runs without a project.
-Future<(AuthRepository, TaskRepository)> _createRepositories() async {
+Future<(AuthRepository, TaskRepository, MemberRepository)>
+_createRepositories() async {
   if (supabaseUrl.isEmpty || supabasePublishableKey.isEmpty) {
     debugPrint(
       'Supabase keys missing, using fake repositories. '
       'Run with --dart-define-from-file=supabase.json to connect.',
     );
-    return (FakeAuthRepository(), FakeTaskRepository());
+    return (FakeAuthRepository(), FakeTaskRepository(), FakeMemberRepository());
   }
   final Supabase supabase = await Supabase.initialize(
     url: supabaseUrl,
@@ -46,5 +56,6 @@ Future<(AuthRepository, TaskRepository)> _createRepositories() async {
       redirectUrl: authRedirectUrl,
     ),
     SupabaseTaskRepository(client: supabase.client),
+    SupabaseMemberRepository(client: supabase.client),
   );
 }

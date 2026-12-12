@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/format/format_minutes.dart';
-import 'form_row_tile.dart';
+import '../../core/widgets/form_row_tile.dart';
 
 /// Row with a task's estimated duration. Offers [options] in a menu on tap
 /// and applies the chosen one right away through [onChanged].

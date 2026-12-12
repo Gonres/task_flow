@@ -1,4 +1,6 @@
+import '../../domain/models/comment.dart';
 import '../../domain/models/scheduled_task.dart';
+import '../../domain/models/subtask.dart';
 import '../../domain/models/task.dart';
 import '../../domain/models/task_draft.dart';
 import '../../domain/models/task_status.dart';
@@ -33,4 +35,34 @@ abstract class TaskRepository {
     required DateTime date,
     required String statusId,
   });
+
+  /// Replaces the assignees of the task with [taskId] by [userIds]. Throws a
+  /// `TaskException` when [userIds] is empty, because every task needs
+  /// someone responsible for it.
+  Future<void> updateAssignees({
+    required String taskId,
+    required List<String> userIds,
+  });
+
+  /// Emits the subtasks of the task with [taskId] in the order they were
+  /// added, and again whenever one is added or checked off.
+  Stream<List<Subtask>> streamSubtasks(String taskId);
+
+  /// Adds a step titled [title] to the end of the task with [taskId].
+  Future<void> createSubtask({required String taskId, required String title});
+
+  /// Checks off the subtask with [subtaskId], or unchecks it when [isDone]
+  /// is false.
+  Future<void> updateSubtaskDone({
+    required String subtaskId,
+    required bool isDone,
+  });
+
+  /// Emits the comments on the task with [taskId], oldest first, and again
+  /// whenever someone comments.
+  Stream<List<Comment>> streamComments(String taskId);
+
+  /// Adds a comment with [text] by the current user to the task with
+  /// [taskId].
+  Future<void> createComment({required String taskId, required String text});
 }

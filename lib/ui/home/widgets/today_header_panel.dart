@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/widgets/user_avatar_icon.dart';
 import '../view_model/home_view_model.dart';
 import 'search_button.dart';
-import 'user_avatar_icon.dart';
 
 /// Header of the today tab: the selected date and title on the left, search
 /// and the user's avatar on the right.

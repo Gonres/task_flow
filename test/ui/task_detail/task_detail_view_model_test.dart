@@ -1,0 +1,138 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:task_flow/data/repositories/fake_member_repository.dart';
+import 'package:task_flow/data/repositories/fake_task_repository.dart';
+import 'package:task_flow/domain/models/priority.dart';
+import 'package:task_flow/domain/models/recurrence_frequency.dart';
+import 'package:task_flow/domain/models/subtask.dart';
+import 'package:task_flow/domain/models/task.dart';
+import 'package:task_flow/domain/models/task_draft.dart';
+import 'package:task_flow/domain/models/user.dart';
+import 'package:task_flow/ui/task_detail/view_model/task_detail_view_model.dart';
+
+/// Thursday 12 March 2026.
+final DateTime _today = DateTime(2026, 3, 12);
+const User _user = User(id: 'user-1', email: 'a@b.c', name: 'Aisha Khan');
+
+void main() {
+  late FakeTaskRepository repository;
+  late Task task;
+  late TaskDetailViewModel viewModel;
+
+  Future<TaskDetailViewModel> open(Task task, {DateTime? date}) async {
+    final TaskDetailViewModel result = TaskDetailViewModel(
+      taskRepository: repository,
+      memberRepository: FakeMemberRepository(),
+      user: _user,
+      taskId: task.id,
+      date: date ?? _today,
+      now: () => DateTime(2026, 3, 12, 14),
+    );
+    await pumpEventQueue();
+    return result;
+  }
+
+  setUp(() async {
+    repository = FakeTaskRepository();
+    task = await repository.createTask(
+      TaskDraft(
+        title: 'Design onboarding',
+        priority: Priority.high,
+        estimatedMinutes: 180,
+        assigneeIds: const <String>['user-1'],
+        startDate: _today,
+      ),
+    );
+    viewModel = await open(task);
+  });
+
+  tearDown(() => viewModel.dispose());
+
+  test('loads the task with its status, schedule and assignees', () {
+    expect(viewModel.isLoading, isFalse);
+    expect(viewModel.task?.title, 'Design onboarding');
+    expect(viewModel.status?.name, 'To Do');
+    expect(viewModel.scheduleLabel, 'Thursday, 12 March · one-time');
+    expect(viewModel.assigneeNames, <String>['Aisha Khan']);
+  });
+
+  test('reports a task that is not scheduled on the day', () async {
+    final TaskDetailViewModel otherDay = await open(
+      task,
+      date: DateTime(2026, 3, 13),
+    );
+
+    expect(otherDay.isMissing, isTrue);
+    expect(otherDay.task, isNull);
+    otherDay.dispose();
+  });
+
+  test('changes the status on the shown day', () async {
+    expect(await viewModel.changeStatus(viewModel.statuses[1]), isNull);
+    await pumpEventQueue();
+
+    expect(viewModel.status?.name, 'In Progress');
+  });
+
+  test('adds and checks off subtasks', () async {
+    expect(await viewModel.addSubtask('  Wireframes '), isNull);
+    expect(await viewModel.addSubtask('Hand-off'), isNull);
+    await pumpEventQueue();
+
+    expect(viewModel.subtasks.map((Subtask s) => s.title), <String>[
+      'Wireframes',
+      'Hand-off',
+    ]);
+    expect(viewModel.doneSubtaskCount, 0);
+
+    await viewModel.toggleSubtask(viewModel.subtasks.first);
+    await pumpEventQueue();
+    expect(viewModel.doneSubtaskCount, 1);
+    expect(viewModel.subtasks.first.isDone, isTrue);
+  });
+
+  test('refuses empty subtasks and comments', () async {
+    expect(await viewModel.addSubtask('  '), 'Enter a name for the step');
+    expect(await viewModel.addComment(''), 'Write a comment first');
+  });
+
+  test('posts comments by the user with their age', () async {
+    expect(await viewModel.addComment('Illustrations are ready'), isNull);
+    await pumpEventQueue();
+
+    expect(viewModel.comments.single.text, 'Illustrations are ready');
+    expect(
+      viewModel.memberName(viewModel.comments.single.authorId),
+      'Aisha Khan',
+    );
+  });
+
+  test('replaces assignees but never with nobody', () async {
+    expect(
+      await viewModel.updateAssignees(const <String>[]),
+      'Choose at least one member',
+    );
+    expect(
+      await viewModel.updateAssignees(const <String>['user-2', 'user-3']),
+      isNull,
+    );
+    await pumpEventQueue();
+
+    expect(viewModel.assigneeNames, <String>['Elena Petrou', 'Marco Rossi']);
+  });
+
+  test('describes recurring schedules', () async {
+    final Task standup = await repository.createTask(
+      TaskDraft(
+        title: 'Standup',
+        priority: Priority.low,
+        estimatedMinutes: 15,
+        recurrence: RecurrenceFrequency.weekly,
+        startDate: _today,
+      ),
+    );
+    final TaskDetailViewModel recurring = await open(standup);
+
+    expect(recurring.scheduleLabel, 'Thursday, 12 March · repeats weekly');
+    recurring.dispose();
+  });
+}

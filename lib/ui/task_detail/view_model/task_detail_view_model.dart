@@ -1,0 +1,251 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+
+import '../../../data/repositories/member_repository.dart';
+import '../../../data/repositories/task_exception.dart';
+import '../../../data/repositories/task_repository.dart';
+import '../../../domain/models/comment.dart';
+import '../../../domain/models/recurrence_frequency.dart';
+import '../../../domain/models/scheduled_task.dart';
+import '../../../domain/models/subtask.dart';
+import '../../../domain/models/task.dart';
+import '../../../domain/models/task_status.dart';
+import '../../../domain/models/user.dart';
+import '../../../domain/services/date_only.dart';
+import '../../core/format/format_long_date.dart';
+import '../../core/format/format_relative_time.dart';
+import '../../core/run_guarded.dart';
+
+/// Holds the state of one task on one day: its status on that day (UC-04),
+/// assignees (UC-02), subtasks (UC-05) and comments (UC-06). Listens to the
+/// repositories, so that edits by teammates show up while the screen is open.
+class TaskDetailViewModel extends ChangeNotifier {
+  /// Shows the task with [taskId] as scheduled on [date]. [now] returns the
+  /// current time for comment ages and can be fixed in tests.
+  new({
+    required this._taskRepository,
+    required MemberRepository memberRepository,
+    required this.user,
+    required this.taskId,
+    required DateTime date,
+    DateTime Function()? now,
+  }) : date = dateOnly(date),
+       _now = now ?? DateTime.now {
+    _subscriptions.addAll(<StreamSubscription<Object>>[
+      _taskRepository.streamStatuses().listen(_onStatuses),
+      _taskRepository
+          .streamScheduledTasks(this.date)
+          .listen(_onDay, onError: _onLoadError),
+      _taskRepository
+          .streamSubtasks(taskId)
+          .listen(_onSubtasks, onError: _onLoadError),
+      _taskRepository
+          .streamComments(taskId)
+          .listen(_onComments, onError: _onLoadError),
+      memberRepository.streamMembers().listen(_onMembers),
+    ]);
+  }
+
+  final TaskRepository _taskRepository;
+
+  /// The signed-in user, who writes the comments.
+  final User user;
+
+  final String taskId;
+
+  /// Day of the occurrence whose status the screen shows and changes.
+  final DateTime date;
+
+  final DateTime Function() _now;
+  final List<StreamSubscription<Object>> _subscriptions =
+      <StreamSubscription<Object>>[];
+  ScheduledTask? _scheduled;
+  bool _isLoading = true;
+  String? _loadError;
+  List<TaskStatus> _statuses = <TaskStatus>[];
+  List<Subtask> _subtasks = <Subtask>[];
+  List<Comment> _comments = <Comment>[];
+  Map<String, User> _membersById = <String, User>{};
+
+  /// The task, or null while loading or after it was deleted.
+  Task? get task => _scheduled?.task;
+
+  /// Whether the task hasn't arrived yet.
+  bool get isLoading => _isLoading;
+
+  /// Whether the task is no longer scheduled on [date], for example because
+  /// it was deleted or moved to another day while the screen was open.
+  bool get isMissing => !_isLoading && _loadError == null && _scheduled == null;
+
+  /// Why the task couldn't be loaded, or null.
+  String? get loadError => _loadError;
+
+  List<TaskStatus> get statuses => _statuses;
+  List<Subtask> get subtasks => _subtasks;
+  List<Comment> get comments => _comments;
+
+  /// All team members sorted by name, for the assignee picker.
+  List<User> get members {
+    return _membersById.values.toList()
+      ..sort((User a, User b) => a.name.compareTo(b.name));
+  }
+
+  /// The task's status on [date], or null until the statuses have loaded.
+  TaskStatus? get status {
+    final String? statusId = _scheduled?.occurrence.statusId;
+    for (final TaskStatus status in _statuses) {
+      if (status.id == statusId) {
+        return status;
+      }
+    }
+    return null;
+  }
+
+  /// Names of the assignees, with a placeholder for members who aren't
+  /// loaded yet, so that the count is right from the start.
+  List<String> get assigneeNames {
+    return <String>[
+      for (final String id in task?.assigneeIds ?? const <String>[])
+        memberName(id),
+    ];
+  }
+
+  /// Number of checked-off subtasks, shown as "2 of 4".
+  int get doneSubtaskCount {
+    return _subtasks.where((Subtask subtask) => subtask.isDone).length;
+  }
+
+  /// When the task happens, such as "Thursday, 12 March · one-time" or
+  /// "Thursday, 12 March · repeats weekly".
+  String get scheduleLabel {
+    final RecurrenceFrequency? recurrence = task?.recurrence;
+    final String day = formatLongDate(date);
+    if (recurrence == null) {
+      return '$day · one-time';
+    }
+    return '$day · repeats ${recurrence.name}';
+  }
+
+  /// Name of the member with [userId], or "Unknown member" when they aren't
+  /// loaded, such as while the team is still loading.
+  String memberName(String userId) {
+    return _membersById[userId]?.name ?? 'Unknown member';
+  }
+
+  /// How long ago [comment] was written, such as "5m ago".
+  String commentAge(Comment comment) {
+    return formatRelativeTime(comment.createdAt, _now());
+  }
+
+  /// Moves the task to [newStatus] on [date] only. Returns the error to
+  /// show, or null on success.
+  Future<String?> changeStatus(TaskStatus newStatus) {
+    return runGuarded(() {
+      return _taskRepository.updateOccurrenceStatus(
+        taskId: taskId,
+        date: date,
+        statusId: newStatus.id,
+      );
+    });
+  }
+
+  /// Replaces the assignees by [userIds]. Refuses an empty list, because
+  /// every task needs someone responsible (REQ-F01.1). Returns the error to
+  /// show, or null on success.
+  Future<String?> updateAssignees(List<String> userIds) async {
+    if (userIds.isEmpty) {
+      return 'Choose at least one member';
+    }
+    return runGuarded(() {
+      return _taskRepository.updateAssignees(taskId: taskId, userIds: userIds);
+    });
+  }
+
+  /// Checks [subtask] off, or unchecks it when it's done. Returns the error
+  /// to show, or null on success.
+  Future<String?> toggleSubtask(Subtask subtask) {
+    return runGuarded(() {
+      return _taskRepository.updateSubtaskDone(
+        subtaskId: subtask.id,
+        isDone: !subtask.isDone,
+      );
+    });
+  }
+
+  /// Adds a step titled [title] to the end of the list. Returns the error to
+  /// show, or null on success.
+  Future<String?> addSubtask(String title) async {
+    final String trimmed = title.trim();
+    if (trimmed.isEmpty) {
+      return 'Enter a name for the step';
+    }
+    return runGuarded(() {
+      return _taskRepository.createSubtask(taskId: taskId, title: trimmed);
+    });
+  }
+
+  /// Posts [text] as a comment by [user]. Returns the error to show, or null
+  /// on success.
+  Future<String?> addComment(String text) async {
+    final String trimmed = text.trim();
+    if (trimmed.isEmpty) {
+      return 'Write a comment first';
+    }
+    return runGuarded(() {
+      return _taskRepository.createComment(taskId: taskId, text: trimmed);
+    });
+  }
+
+  @override
+  void dispose() {
+    for (final StreamSubscription<Object> subscription in _subscriptions) {
+      subscription.cancel();
+    }
+    super.dispose();
+  }
+
+  /// Picks this task out of the day's tasks; null means it's gone.
+  void _onDay(List<ScheduledTask> day) {
+    _scheduled = null;
+    for (final ScheduledTask scheduled in day) {
+      if (scheduled.task.id == taskId) {
+        _scheduled = scheduled;
+      }
+    }
+    _isLoading = false;
+    notifyListeners();
+  }
+
+  void _onStatuses(List<TaskStatus> statuses) {
+    _statuses = statuses;
+    notifyListeners();
+  }
+
+  void _onSubtasks(List<Subtask> subtasks) {
+    _subtasks = subtasks;
+    notifyListeners();
+  }
+
+  void _onComments(List<Comment> comments) {
+    _comments = comments;
+    notifyListeners();
+  }
+
+  void _onMembers(List<User> members) {
+    _membersById = <String, User>{
+      for (final User member in members) member.id: member,
+    };
+    notifyListeners();
+  }
+
+  /// Shows the message of a `TaskException`, or a generic one for other
+  /// errors, so that internals aren't shown to the user.
+  void _onLoadError(Object error) {
+    _isLoading = false;
+    _loadError = error is TaskException
+        ? error.message
+        : 'The task could not be loaded. Please try again.';
+    notifyListeners();
+  }
+}

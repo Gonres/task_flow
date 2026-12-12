@@ -1,7 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
-/// One row of the task form: an [icon] and [label] on the left and the
-/// current [value] on the right. Tappable when [onTap] is given; otherwise a
+/// One row of a task's properties: an [icon] and [label] on the left and the
+/// current [value] on the right, in [valueColor] when given. Long values are
+/// cut off with an ellipsis. Tappable when [onTap] is given; otherwise a
 /// parent, such as a popup menu, handles taps.
 class FormRowTile extends StatelessWidget {
   const new({
@@ -9,12 +10,14 @@ class FormRowTile extends StatelessWidget {
     required this.icon,
     required this.label,
     required this.value,
+    this.valueColor,
     this.onTap,
   });
 
   final IconData icon;
   final String label;
   final String value;
+  final Color? valueColor;
   final VoidCallback? onTap;
 
   @override
@@ -30,15 +33,22 @@ class FormRowTile extends StatelessWidget {
           children: <Widget>[
             Icon(icon, size: 20, color: theme.colorScheme.onSurfaceVariant),
             const SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                label,
-                style: theme.textTheme.bodyLarge?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
+            Text(
+              label,
+              style: theme.textTheme.bodyLarge?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
               ),
             ),
-            Text(value, style: theme.textTheme.titleSmall),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Text(
+                value,
+                textAlign: TextAlign.end,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.titleSmall?.copyWith(color: valueColor),
+              ),
+            ),
           ],
         ),
       ),

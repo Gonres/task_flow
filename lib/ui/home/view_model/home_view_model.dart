@@ -13,6 +13,7 @@ import '../../../domain/services/date_only.dart';
 import '../../../domain/services/order_for_new_status.dart';
 import '../../core/format/format_long_date.dart';
 import '../../core/format/weekday_names.dart';
+import '../../core/run_guarded.dart';
 import 'home_tab.dart';
 
 /// Holds the home screen's state: the daily board of the selected day
@@ -147,7 +148,7 @@ class HomeViewModel extends ChangeNotifier {
       return identical(item, scheduled) ? _withStatus(item, status) : item;
     }).toList();
     notifyListeners();
-    final String? error = await _guard(() {
+    final String? error = await runGuarded(() {
       return _taskRepository.updateOccurrenceStatus(
         taskId: scheduled.task.id,
         date: scheduled.occurrence.date,
@@ -175,7 +176,7 @@ class HomeViewModel extends ChangeNotifier {
       return 'A status named "$trimmed" already exists';
     }
     TaskStatus? created;
-    final String? error = await _guard(() async {
+    final String? error = await runGuarded(() async {
       created = await _taskRepository.createStatus(
         name: trimmed,
         order: orderForNewStatus(_statuses),
@@ -237,18 +238,6 @@ class HomeViewModel extends ChangeNotifier {
         ? error.message
         : 'The tasks could not be loaded. Please try again.';
     notifyListeners();
-  }
-
-  /// Runs [action] and returns the message to show when it fails, or null.
-  static Future<String?> _guard(Future<void> Function() action) async {
-    try {
-      await action();
-      return null;
-    } on TaskException catch (exception) {
-      return exception.message;
-    } catch (_) {
-      return 'Something went wrong. Please try again.';
-    }
   }
 
   static ScheduledTask _withStatus(ScheduledTask item, TaskStatus status) {

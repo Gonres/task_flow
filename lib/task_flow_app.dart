@@ -1,25 +1,29 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'data/repositories/auth_repository.dart';
+import 'data/repositories/member_repository.dart';
 import 'data/repositories/task_repository.dart';
 import 'ui/core/theme/app_theme.dart';
-import 'ui/core/widgets/task_repository_scope.dart';
+import 'ui/core/widgets/repository_scope.dart';
 import 'ui/login/view_model/login_view_model.dart';
 import 'ui/login/widgets/login_screen.dart';
 import 'ui/sign_up/widgets/sign_up_screen.dart';
 
 /// Root of the app. Applies the light and dark theme and opens the login
 /// screen. Login and sign-up both go through [authRepository]; every screen
-/// below reaches [taskRepository] through `TaskRepositoryScope`.
+/// below reaches [taskRepository] and [memberRepository] through
+/// `RepositoryScope`.
 class TaskFlowApp extends StatefulWidget {
   const new({
     super.key,
     required this.authRepository,
     required this.taskRepository,
+    required this.memberRepository,
   });
 
   final AuthRepository authRepository;
   final TaskRepository taskRepository;
+  final MemberRepository memberRepository;
 
   @override
   State<TaskFlowApp> createState() => _TaskFlowAppState();
@@ -40,8 +44,9 @@ class _TaskFlowAppState extends State<TaskFlowApp> {
 
   @override
   Widget build(BuildContext context) {
-    return TaskRepositoryScope(
-      repository: widget.taskRepository,
+    return RepositoryScope(
+      taskRepository: widget.taskRepository,
+      memberRepository: widget.memberRepository,
       child: _buildApp(),
     );
   }

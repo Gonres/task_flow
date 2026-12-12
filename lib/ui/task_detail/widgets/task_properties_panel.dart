@@ -1,0 +1,76 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../../../domain/models/task.dart';
+import '../../../domain/models/task_status.dart';
+import '../../core/format/format_minutes.dart';
+import '../../core/format/format_priority.dart';
+import '../../core/theme/priority_color.dart';
+import '../../core/widgets/form_row_tile.dart';
+
+/// Rows with the task's status on the shown day, priority, schedule,
+/// estimate and assignees. Status and assignees can be changed by tapping.
+class TaskPropertiesPanel extends StatelessWidget {
+  const new({
+    super.key,
+    required this.task,
+    required this.status,
+    required this.scheduleLabel,
+    required this.assigneeNames,
+    required this.onStatusTap,
+    required this.onAssigneesTap,
+  });
+
+  static const Key statusRowKey = Key('taskDetailStatusRow');
+  static const Key assigneesRowKey = Key('taskDetailAssigneesRow');
+
+  final Task task;
+
+  /// Status on the shown day, or null while statuses are loading.
+  final TaskStatus? status;
+  final String scheduleLabel;
+  final List<String> assigneeNames;
+  final VoidCallback onStatusTap;
+  final VoidCallback onAssigneesTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+
+    return Column(
+      children: <Widget>[
+        FormRowTile(
+          key: statusRowKey,
+          icon: Icons.view_kanban_outlined,
+          label: 'Status',
+          value: status?.name ?? '…',
+          valueColor: theme.colorScheme.primary,
+          onTap: onStatusTap,
+        ),
+        FormRowTile(
+          icon: Icons.flag_outlined,
+          label: 'Priority',
+          value: formatPriority(task.priority),
+          valueColor: priorityColor(task.priority, theme.brightness),
+        ),
+        FormRowTile(
+          icon: Icons.calendar_today_outlined,
+          label: 'Scheduled',
+          value: scheduleLabel,
+        ),
+        FormRowTile(
+          icon: Icons.schedule_rounded,
+          label: 'Estimate',
+          value: formatMinutes(task.estimatedMinutes),
+        ),
+        FormRowTile(
+          key: assigneesRowKey,
+          icon: Icons.people_outline_rounded,
+          label: 'Assignees',
+          value: assigneeNames.isEmpty ? 'Nobody' : assigneeNames.join(', '),
+          valueColor: theme.colorScheme.primary,
+          onTap: onAssigneesTap,
+        ),
+      ],
+    );
+  }
+}

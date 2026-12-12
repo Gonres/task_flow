@@ -2,7 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../domain/models/user.dart';
-import '../../core/widgets/task_repository_scope.dart';
+import '../../core/widgets/repository_scope.dart';
 import '../../task_form/widgets/show_new_task_dialog.dart';
 import '../view_model/home_tab.dart';
 import '../view_model/home_view_model.dart';
@@ -26,7 +26,7 @@ class HomeScreen extends StatefulWidget {
 /// Creates the view model when the screen opens and disposes it on close.
 class _HomeScreenState extends State<HomeScreen> {
   late final HomeViewModel _viewModel = HomeViewModel(
-    taskRepository: TaskRepositoryScope.of(context),
+    taskRepository: RepositoryScope.tasksOf(context),
     user: widget.user,
   );
 

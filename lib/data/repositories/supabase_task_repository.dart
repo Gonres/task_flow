@@ -2,9 +2,11 @@ import 'dart:async';
 
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../domain/models/comment.dart';
 import '../../domain/models/priority.dart';
 import '../../domain/models/recurrence_frequency.dart';
 import '../../domain/models/scheduled_task.dart';
+import '../../domain/models/subtask.dart';
 import '../../domain/models/task.dart';
 import '../../domain/models/task_draft.dart';
 import '../../domain/models/task_occurrence.dart';
@@ -109,6 +111,86 @@ class SupabaseTaskRepository implements TaskRepository {
     });
   }
 
+  /// Calls the `set_task_assignees` database function, which swaps the
+  /// assignees in one transaction and refuses an empty list.
+  @override
+  Future<void> updateAssignees({
+    required String taskId,
+    required List<String> userIds,
+  }) async {
+    await _translateErrors(() {
+      return _client.rpc<void>(
+        'set_task_assignees',
+        params: <String, Object>{'p_task_id': taskId, 'p_user_ids': userIds},
+      );
+    });
+  }
+
+  @override
+  Stream<List<Subtask>> streamSubtasks(String taskId) {
+    return _client
+        .from('subtasks')
+        .stream(primaryKey: <String>['id'])
+        .eq('task_id', taskId)
+        .order('created_at', ascending: true)
+        .map((List<Map<String, dynamic>> rows) {
+          return rows.map(_toSubtask).toList();
+        });
+  }
+
+  @override
+  Future<void> createSubtask({
+    required String taskId,
+    required String title,
+  }) async {
+    await _translateErrors(() {
+      return _client.from('subtasks').insert(<String, Object>{
+        'task_id': taskId,
+        'title': title,
+      });
+    });
+  }
+
+  @override
+  Future<void> updateSubtaskDone({
+    required String subtaskId,
+    required bool isDone,
+  }) async {
+    await _translateErrors(() {
+      return _client
+          .from('subtasks')
+          .update(<String, Object>{'is_done': isDone})
+          .eq('id', subtaskId);
+    });
+  }
+
+  @override
+  Stream<List<Comment>> streamComments(String taskId) {
+    return _client
+        .from('comments')
+        .stream(primaryKey: <String>['id'])
+        .eq('task_id', taskId)
+        .order('created_at', ascending: true)
+        .map((List<Map<String, dynamic>> rows) {
+          return rows.map(_toComment).toList();
+        });
+  }
+
+  /// Inserts the comment; the database fills in the author from the
+  /// signed-in user, so nobody can comment in someone else's name.
+  @override
+  Future<void> createComment({
+    required String taskId,
+    required String text,
+  }) async {
+    await _translateErrors(() {
+      return _client.from('comments').insert(<String, Object>{
+        'task_id': taskId,
+        'text': text,
+      });
+    });
+  }
+
   /// Opens a realtime channel that adds an event to [changes] whenever a
   /// row of the task tables changes.
   RealtimeChannel _subscribeToTaskChanges(StreamController<void> changes) {
@@ -209,6 +291,25 @@ class SupabaseTaskRepository implements TaskRepository {
     final String month = date.month.toString().padLeft(2, '0');
     final String day = date.day.toString().padLeft(2, '0');
     return '${date.year.toString().padLeft(4, '0')}-$month-$day';
+  }
+
+  static Subtask _toSubtask(Map<String, dynamic> row) {
+    return Subtask(
+      id: row['id'] as String,
+      taskId: row['task_id'] as String,
+      title: row['title'] as String,
+      isDone: row['is_done'] as bool,
+    );
+  }
+
+  static Comment _toComment(Map<String, dynamic> row) {
+    return Comment(
+      id: row['id'] as String,
+      taskId: row['task_id'] as String,
+      authorId: row['author_id'] as String,
+      text: row['text'] as String,
+      createdAt: DateTime.parse(row['created_at'] as String).toLocal(),
+    );
   }
 
   static TaskStatus _toStatus(Map<String, dynamic> row) {

@@ -1,12 +1,16 @@
 import 'dart:async';
 
+import '../../domain/models/comment.dart';
 import '../../domain/models/default_task_statuses.dart';
 import '../../domain/models/scheduled_task.dart';
+import '../../domain/models/subtask.dart';
 import '../../domain/models/task.dart';
 import '../../domain/models/task_draft.dart';
 import '../../domain/models/task_occurrence.dart';
 import '../../domain/models/task_status.dart';
+import '../../domain/services/date_only.dart';
 import '../../domain/services/schedule_day.dart';
+import 'task_exception.dart';
 import 'task_repository.dart';
 
 /// In-memory implementation for tests and for running the app without
@@ -21,6 +25,8 @@ class FakeTaskRepository implements TaskRepository {
   final List<TaskStatus> _statuses = <TaskStatus>[...defaultTaskStatuses];
   final Map<String, Task> _tasks = <String, Task>{};
   final List<TaskOccurrence> _occurrences = <TaskOccurrence>[];
+  final List<Subtask> _subtasks = <Subtask>[];
+  final List<Comment> _comments = <Comment>[];
   final StreamController<void> _changes = StreamController<void>.broadcast();
   int _nextId = 1;
 
@@ -38,7 +44,7 @@ class FakeTaskRepository implements TaskRepository {
     required String name,
     required int order,
   }) async {
-    await Future<void>.delayed(delay);
+    await _simulateLatency();
     final TaskStatus status = TaskStatus(
       id: 'status-${_nextId++}',
       name: name,
@@ -51,7 +57,8 @@ class FakeTaskRepository implements TaskRepository {
     return status;
   }
 
-  /// Emits the tasks on [date] right away and after every change.
+  /// Emits the tasks on [date] right away and after every change. Ignores
+  /// the time of day of all dates, like the database's `date` columns.
   @override
   Stream<List<ScheduledTask>> streamScheduledTasks(DateTime date) async* {
     yield _scheduleDay(date);
@@ -62,7 +69,7 @@ class FakeTaskRepository implements TaskRepository {
 
   @override
   Future<Task> createTask(TaskDraft draft) async {
-    await Future<void>.delayed(delay);
+    await _simulateLatency();
     final Task task = Task(
       id: 'task-${_nextId++}',
       title: draft.title,
@@ -73,7 +80,7 @@ class FakeTaskRepository implements TaskRepository {
       projectId: draft.projectId,
       assigneeIds: draft.assigneeIds,
       recurrence: draft.recurrence,
-      startDate: draft.startDate,
+      startDate: dateOnly(draft.startDate),
       createdById: userId,
       createdAt: DateTime.now(),
     );
@@ -99,19 +106,135 @@ class FakeTaskRepository implements TaskRepository {
     required DateTime date,
     required String statusId,
   }) async {
-    await Future<void>.delayed(delay);
+    await _simulateLatency();
     _occurrences.removeWhere((TaskOccurrence occurrence) {
-      return occurrence.taskId == taskId && occurrence.date == date;
+      return occurrence.taskId == taskId && occurrence.date == dateOnly(date);
     });
     _occurrences.add(
-      TaskOccurrence(taskId: taskId, date: date, statusId: statusId),
+      TaskOccurrence(taskId: taskId, date: dateOnly(date), statusId: statusId),
     );
     _changes.add(null);
   }
 
+  @override
+  Future<void> updateAssignees({
+    required String taskId,
+    required List<String> userIds,
+  }) async {
+    await _simulateLatency();
+    if (userIds.isEmpty) {
+      throw const TaskException('A task needs at least one assignee.');
+    }
+    final Task? task = _tasks[taskId];
+    if (task != null) {
+      _tasks[taskId] = _withAssignees(task, userIds);
+      _changes.add(null);
+    }
+  }
+
+  /// Emits the subtasks of the task right away and after every change.
+  @override
+  Stream<List<Subtask>> streamSubtasks(String taskId) async* {
+    yield _subtasksOf(taskId);
+    await for (final void _ in _changes.stream) {
+      yield _subtasksOf(taskId);
+    }
+  }
+
+  @override
+  Future<void> createSubtask({
+    required String taskId,
+    required String title,
+  }) async {
+    await _simulateLatency();
+    _subtasks.add(
+      Subtask(id: 'subtask-${_nextId++}', taskId: taskId, title: title),
+    );
+    _changes.add(null);
+  }
+
+  @override
+  Future<void> updateSubtaskDone({
+    required String subtaskId,
+    required bool isDone,
+  }) async {
+    await _simulateLatency();
+    final int index = _subtasks.indexWhere((Subtask s) => s.id == subtaskId);
+    if (index >= 0) {
+      final Subtask old = _subtasks[index];
+      _subtasks[index] = Subtask(
+        id: old.id,
+        taskId: old.taskId,
+        title: old.title,
+        isDone: isDone,
+      );
+      _changes.add(null);
+    }
+  }
+
+  /// Emits the comments on the task right away and after every change.
+  @override
+  Stream<List<Comment>> streamComments(String taskId) async* {
+    yield _commentsOn(taskId);
+    await for (final void _ in _changes.stream) {
+      yield _commentsOn(taskId);
+    }
+  }
+
+  @override
+  Future<void> createComment({
+    required String taskId,
+    required String text,
+  }) async {
+    await _simulateLatency();
+    _comments.add(
+      Comment(
+        id: 'comment-${_nextId++}',
+        taskId: taskId,
+        authorId: userId,
+        text: text,
+        createdAt: DateTime.now(),
+      ),
+    );
+    _changes.add(null);
+  }
+
+  /// Waits for [delay]. Skips waiting entirely when it's zero, so that tests
+  /// can change data before their fake clock starts running.
+  Future<void> _simulateLatency() async {
+    if (delay > Duration.zero) {
+      await Future<void>.delayed(delay);
+    }
+  }
+
+  List<Subtask> _subtasksOf(String taskId) {
+    return _subtasks.where((Subtask s) => s.taskId == taskId).toList();
+  }
+
+  List<Comment> _commentsOn(String taskId) {
+    return _comments.where((Comment c) => c.taskId == taskId).toList();
+  }
+
+  static Task _withAssignees(Task task, List<String> assigneeIds) {
+    return Task(
+      id: task.id,
+      title: task.title,
+      description: task.description,
+      priority: task.priority,
+      estimatedMinutes: task.estimatedMinutes,
+      typeId: task.typeId,
+      projectId: task.projectId,
+      assigneeIds: assigneeIds,
+      recurrence: task.recurrence,
+      startDate: task.startDate,
+      createdById: task.createdById,
+      createdAt: task.createdAt,
+    );
+  }
+
   List<ScheduledTask> _scheduleDay(DateTime date) {
     return scheduleDay(
-      date: date,
+      date: dateOnly(date),
       tasks: _tasks.values,
       occurrences: _occurrences,
     );

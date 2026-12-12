@@ -15,11 +15,13 @@ class TaskTile extends StatelessWidget {
     required this.task,
     required this.isDone,
     required this.onTap,
+    required this.onLongPress,
   });
 
   final Task task;
   final bool isDone;
   final VoidCallback onTap;
+  final VoidCallback onLongPress;
 
   @override
   Widget build(BuildContext context) {
@@ -38,6 +40,7 @@ class TaskTile extends StatelessWidget {
       ),
       child: InkWell(
         onTap: onTap,
+        onLongPress: onLongPress,
         customBorder: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(16),
         ),

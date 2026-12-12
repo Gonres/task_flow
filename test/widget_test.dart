@@ -2,7 +2,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:task_flow/data/repositories/fake_auth_repository.dart';
+import 'package:task_flow/data/repositories/fake_member_repository.dart';
 import 'package:task_flow/data/repositories/fake_task_repository.dart';
+import 'package:task_flow/domain/models/priority.dart';
+import 'package:task_flow/domain/models/task_draft.dart';
 import 'package:task_flow/task_flow_app.dart';
 import 'package:task_flow/ui/home/widgets/add_status_button.dart';
 import 'package:task_flow/ui/home/widgets/add_status_dialog.dart';
@@ -13,6 +16,7 @@ import 'package:task_flow/ui/home/widgets/task_tile.dart';
 import 'package:task_flow/ui/login/widgets/login_form_panel.dart';
 import 'package:task_flow/ui/login/widgets/sign_up_prompt_panel.dart';
 import 'package:task_flow/ui/sign_up/widgets/sign_up_form_panel.dart';
+import 'package:task_flow/ui/task_detail/widgets/task_detail_screen.dart';
 import 'package:task_flow/ui/task_form/widgets/new_task_dialog.dart';
 import 'package:task_flow/ui/task_form/widgets/new_task_header_panel.dart';
 
@@ -24,6 +28,7 @@ void main() {
       TaskFlowApp(
         authRepository: FakeAuthRepository(delay: Duration.zero),
         taskRepository: FakeTaskRepository(),
+        memberRepository: FakeMemberRepository(),
       ),
     );
 
@@ -43,6 +48,7 @@ void main() {
       TaskFlowApp(
         authRepository: FakeAuthRepository(delay: Duration.zero),
         taskRepository: FakeTaskRepository(),
+        memberRepository: FakeMemberRepository(),
       ),
     );
 
@@ -73,6 +79,7 @@ void main() {
       TaskFlowApp(
         authRepository: FakeAuthRepository(delay: Duration.zero),
         taskRepository: FakeTaskRepository(),
+        memberRepository: FakeMemberRepository(),
       ),
     );
 
@@ -105,6 +112,7 @@ void main() {
       TaskFlowApp(
         authRepository: FakeAuthRepository(delay: Duration.zero),
         taskRepository: tasks,
+        memberRepository: FakeMemberRepository(),
       ),
     );
     await tester.enterText(
@@ -137,7 +145,7 @@ void main() {
     expect(find.text('Created "Prepare demo"'), findsOneWidget);
     expect(find.byType(TaskTile), findsOneWidget);
 
-    await tester.tap(find.byType(TaskTile));
+    await tester.longPress(find.byType(TaskTile));
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(ListTile, 'In Progress'));
     await tester.pumpAndSettle();
@@ -155,6 +163,7 @@ void main() {
       TaskFlowApp(
         authRepository: FakeAuthRepository(delay: Duration.zero),
         taskRepository: FakeTaskRepository(),
+        memberRepository: FakeMemberRepository(),
       ),
     );
     await tester.enterText(
@@ -179,5 +188,74 @@ void main() {
 
     expect(find.text('Added "Review"'), findsOneWidget);
     expect(find.widgetWithText(StatusFilterTile, 'Review'), findsOneWidget);
+  });
+
+  testWidgets('tapping a card opens its details for subtasks and comments', (
+    WidgetTester tester,
+  ) async {
+    final FakeTaskRepository tasks = FakeTaskRepository();
+    await tasks.createTask(
+      TaskDraft(
+        title: 'Design onboarding',
+        priority: Priority.high,
+        estimatedMinutes: 180,
+        assigneeIds: const <String>['user-1'],
+        startDate: DateTime.now(),
+      ),
+    );
+    await tester.pumpWidget(
+      TaskFlowApp(
+        authRepository: FakeAuthRepository(delay: Duration.zero),
+        taskRepository: tasks,
+        memberRepository: FakeMemberRepository(),
+      ),
+    );
+    await tester.enterText(
+      find.byKey(LoginFormPanel.emailFieldKey),
+      'aisha@taskflow.app',
+    );
+    await tester.enterText(
+      find.byKey(LoginFormPanel.passwordFieldKey),
+      'password123',
+    );
+    await tester.tap(find.byKey(LoginFormPanel.signInButtonKey));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byType(TaskTile));
+    await tester.pumpAndSettle();
+    expect(find.byType(TaskDetailScreen), findsOneWidget);
+    expect(find.text('Aisha Khan'), findsOneWidget);
+
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Add subtask'),
+      'Wireframes',
+    );
+    await tester.testTextInput.receiveAction(TextInputAction.send);
+    await tester.pumpAndSettle();
+    expect(find.text('Wireframes'), findsOneWidget);
+    expect(find.text('0 of 1'), findsOneWidget);
+
+    await tester.tap(find.byType(Checkbox));
+    await tester.pumpAndSettle();
+    expect(find.text('1 of 1'), findsOneWidget);
+
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Write a comment'),
+      'Looks good',
+    );
+    await tester.testTextInput.receiveAction(TextInputAction.send);
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('Looks good'),
+      200,
+      scrollable: find
+          .descendant(
+            of: find.byType(ListView),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    expect(find.text('Comments 1'), findsOneWidget);
+    expect(find.text('Looks good'), findsOneWidget);
   });
 }

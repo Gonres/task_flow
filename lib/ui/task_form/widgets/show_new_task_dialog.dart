@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../domain/models/task.dart';
 import '../../../domain/models/user.dart';
-import '../../core/widgets/task_repository_scope.dart';
+import '../../core/widgets/repository_scope.dart';
 import 'new_task_dialog.dart';
 
 /// Opens the new task sheet for [user], starting on [initialDate], and
@@ -21,7 +21,7 @@ Future<Task?> showNewTaskDialog(
     showDragHandle: true,
     builder: (BuildContext sheetContext) {
       return NewTaskDialog(
-        taskRepository: TaskRepositoryScope.of(context),
+        taskRepository: RepositoryScope.tasksOf(context),
         user: user,
         initialDate: initialDate,
       );

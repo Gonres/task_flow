@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/format/format_long_date.dart';
-import 'form_row_tile.dart';
+import '../../core/widgets/form_row_tile.dart';
 
 /// Row with the day of a one-time task, or the first day of a recurring one.
 /// Opens a date picker limited to [firstDate] and [lastDate] on tap and

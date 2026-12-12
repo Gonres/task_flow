@@ -2,14 +2,16 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../domain/models/scheduled_task.dart';
 import '../../../domain/models/task_status.dart';
+import '../../core/widgets/show_status_picker_dialog.dart';
+import '../../task_detail/widgets/open_task_detail_screen.dart';
 import '../view_model/home_view_model.dart';
 import 'empty_tasks_placeholder.dart';
-import 'show_status_picker_dialog.dart';
 import 'task_tile.dart';
 import 'tasks_load_error_placeholder.dart';
 
 /// Cards of the selected day in the selected status column, or a loading,
-/// error or empty state. Tapping a card offers to move it to another status.
+/// error or empty state. Tapping a card opens its details; a long press
+/// moves it to another status straight from the board.
 class TaskList extends StatelessWidget {
   const new({super.key, required this.viewModel});
 
@@ -41,7 +43,12 @@ class TaskList extends StatelessWidget {
           key: ValueKey<String>(scheduled.task.id),
           task: scheduled.task,
           isDone: viewModel.isDone(scheduled.occurrence.statusId),
-          onTap: () => _moveTask(context, scheduled),
+          onTap: () => openTaskDetailScreen(
+            context,
+            scheduled: scheduled,
+            user: viewModel.user,
+          ),
+          onLongPress: () => _moveTask(context, scheduled),
         );
       },
     );

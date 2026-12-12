@@ -1,22 +1,25 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Circle with the initials of the user's [name].
+/// Circle with the initials of the user's [name], [radius] pixels wide on
+/// each side of the center.
 class UserAvatarIcon extends StatelessWidget {
-  const new({super.key, required this.name});
+  const new({super.key, required this.name, this.radius = 28});
 
   final String name;
+  final double radius;
 
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
 
     return CircleAvatar(
-      radius: 28,
+      radius: radius,
       backgroundColor: theme.colorScheme.tertiary,
       foregroundColor: theme.colorScheme.onTertiary,
       child: Text(
         _initialsOf(name),
         style: theme.textTheme.titleLarge?.copyWith(
+          fontSize: radius * 0.75,
           color: theme.colorScheme.onTertiary,
           fontWeight: FontWeight.w600,
         ),
