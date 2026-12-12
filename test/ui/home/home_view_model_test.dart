@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-
+import 'package:task_flow/data/repositories/fake_member_repository.dart';
 import 'package:task_flow/data/repositories/fake_task_repository.dart';
 import 'package:task_flow/data/repositories/task_exception.dart';
 import 'package:task_flow/domain/models/priority.dart';
@@ -10,6 +10,7 @@ import 'package:task_flow/domain/models/task_status.dart';
 import 'package:task_flow/domain/models/user.dart';
 import 'package:task_flow/ui/home/view_model/home_tab.dart';
 import 'package:task_flow/ui/home/view_model/home_view_model.dart';
+import 'package:task_flow/ui/task_filter/view_model/task_filter_view_model.dart';
 
 /// Thursday 12 March 2026.
 final DateTime _today = DateTime(2026, 3, 12);
@@ -45,6 +46,14 @@ List<String> _titles(List<ScheduledTask> tasks) {
   return tasks.map((ScheduledTask scheduled) => scheduled.task.title).toList();
 }
 
+/// A filter without criteria for the signed-in user.
+TaskFilterViewModel _filter() {
+  return TaskFilterViewModel(
+    memberRepository: FakeMemberRepository(),
+    user: const User(id: 'user-1', email: 'a@b.c', name: 'Aisha'),
+  );
+}
+
 void main() {
   late FakeTaskRepository repository;
   late HomeViewModel viewModel;
@@ -53,6 +62,7 @@ void main() {
     repository = FakeTaskRepository();
     viewModel = HomeViewModel(
       taskRepository: repository,
+      filterViewModel: _filter(),
       user: const User(id: 'user-1', email: 'a@b.c', name: 'Aisha'),
       today: DateTime(2026, 3, 12, 9, 41),
     );
@@ -151,6 +161,7 @@ void main() {
     await rejecting.createTask(_draft('Demo'));
     final HomeViewModel rejectingViewModel = HomeViewModel(
       taskRepository: rejecting,
+      filterViewModel: _filter(),
       user: const User(id: 'user-1', email: 'a@b.c', name: 'Aisha'),
       today: _today,
     );
@@ -177,6 +188,7 @@ void main() {
     );
     final HomeViewModel opened = HomeViewModel(
       taskRepository: overdue,
+      filterViewModel: _filter(),
       user: const User(id: 'user-1', email: 'a@b.c', name: 'Aisha'),
       today: _today,
     );
@@ -186,6 +198,21 @@ void main() {
     expect(opened.visibleTasks.single.task.priority, Priority.medium);
     expect(opened.movedTaskCount, 1);
     opened.dispose();
+  });
+
+  test('shows and counts only tasks matching the filter', () async {
+    await repository.createTask(_draft('Fix login', priority: Priority.high));
+    await repository.createTask(_draft('Write docs', priority: Priority.low));
+    await pumpEventQueue();
+
+    viewModel.filterViewModel.setQuery('login');
+    expect(_titles(viewModel.visibleTasks), <String>['Fix login']);
+
+    viewModel.filterViewModel
+      ..setQuery('')
+      ..togglePriority(Priority.low);
+    expect(_titles(viewModel.visibleTasks), <String>['Write docs']);
+    expect(viewModel.taskCount(viewModel.statuses.first), 1);
   });
 
   test('adding a status puts it before Completed and selects it', () async {

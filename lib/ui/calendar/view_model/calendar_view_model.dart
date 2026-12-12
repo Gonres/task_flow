@@ -12,6 +12,7 @@ import '../../../domain/services/days_between.dart';
 import '../../core/format/format_long_date.dart';
 import '../../core/format/month_names.dart';
 import '../../core/run_guarded.dart';
+import '../../task_filter/view_model/task_filter_view_model.dart';
 import 'calendar_mode.dart';
 
 /// Holds the calendar's state (UC-07): the mode, the selected day, the tasks
@@ -19,9 +20,15 @@ import 'calendar_mode.dart';
 /// the repository, so that changes from other devices show up right away.
 class CalendarViewModel extends ChangeNotifier {
   /// Starts in week mode on [today], which defaults to the current date and
-  /// can be fixed in tests.
-  new({required this._taskRepository, required this.user, DateTime? today})
-    : _today = dateOnly(today ?? DateTime.now()) {
+  /// can be fixed in tests. Shows only the tasks that match
+  /// [filterViewModel], and updates when it changes.
+  new({
+    required this._taskRepository,
+    required this.filterViewModel,
+    required this.user,
+    DateTime? today,
+  }) : _today = dateOnly(today ?? DateTime.now()) {
+    filterViewModel.addListener(notifyListeners);
     _statusSubscription = _taskRepository.streamStatuses().listen((
       List<TaskStatus> statuses,
     ) {
@@ -32,6 +39,9 @@ class CalendarViewModel extends ChangeNotifier {
   }
 
   final TaskRepository _taskRepository;
+
+  /// Search and filters shared with the board.
+  final TaskFilterViewModel filterViewModel;
 
   /// The signed-in user, who opens task details from the calendar.
   final User user;
@@ -101,10 +111,12 @@ class CalendarViewModel extends ChangeNotifier {
     return date.year == _selectedDate.year && date.month == _selectedDate.month;
   }
 
-  /// Tasks scheduled on [date], highest priority first.
+  /// Tasks scheduled on [date] that match the shared filter, highest
+  /// priority first.
   List<ScheduledTask> tasksOn(DateTime date) {
     return _tasks.where((ScheduledTask scheduled) {
-      return scheduled.occurrence.date == date;
+      return scheduled.occurrence.date == date &&
+          filterViewModel.filter.matches(scheduled.task);
     }).toList();
   }
 
@@ -168,6 +180,7 @@ class CalendarViewModel extends ChangeNotifier {
 
   @override
   void dispose() {
+    filterViewModel.removeListener(notifyListeners);
     _statusSubscription.cancel();
     _taskSubscription?.cancel();
     super.dispose();

@@ -10,8 +10,9 @@ class TasksLoadErrorPlaceholder extends StatelessWidget {
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
 
+    // Scrolls instead of overflowing when the keyboard leaves little room.
     return Center(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.all(32),
         child: Column(
           mainAxisSize: MainAxisSize.min,

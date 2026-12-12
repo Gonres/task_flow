@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:task_flow/data/repositories/fake_member_repository.dart';
 import 'package:task_flow/data/repositories/fake_task_repository.dart';
 import 'package:task_flow/domain/models/priority.dart';
 import 'package:task_flow/domain/models/recurrence_frequency.dart';
@@ -7,6 +8,7 @@ import 'package:task_flow/domain/models/task_draft.dart';
 import 'package:task_flow/domain/models/user.dart';
 import 'package:task_flow/ui/calendar/view_model/calendar_mode.dart';
 import 'package:task_flow/ui/calendar/view_model/calendar_view_model.dart';
+import 'package:task_flow/ui/task_filter/view_model/task_filter_view_model.dart';
 
 /// Thursday 12 March 2026.
 final DateTime _today = DateTime(2026, 3, 12);
@@ -25,6 +27,14 @@ List<String> _titles(List<ScheduledTask> tasks) {
   return tasks.map((ScheduledTask s) => s.task.title).toList();
 }
 
+/// A filter without criteria for the signed-in user.
+TaskFilterViewModel _filter() {
+  return TaskFilterViewModel(
+    memberRepository: FakeMemberRepository(),
+    user: const User(id: 'user-1', email: 'a@b.c', name: 'Aisha'),
+  );
+}
+
 void main() {
   late FakeTaskRepository repository;
   late CalendarViewModel viewModel;
@@ -33,6 +43,7 @@ void main() {
     repository = FakeTaskRepository();
     viewModel = CalendarViewModel(
       taskRepository: repository,
+      filterViewModel: _filter(),
       user: const User(id: 'user-1', email: 'a@b.c', name: 'Aisha'),
       today: _today,
     );

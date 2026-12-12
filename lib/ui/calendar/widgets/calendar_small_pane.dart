@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/widgets/tasks_load_error_placeholder.dart';
+import '../../task_filter/widgets/task_filter_bar_panel.dart';
 import '../view_model/calendar_mode.dart';
 import '../view_model/calendar_view_model.dart';
 import 'calendar_header_panel.dart';
@@ -24,6 +25,8 @@ class CalendarSmallPane extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
       children: <Widget>[
         CalendarHeaderPanel(viewModel: viewModel),
+        const SizedBox(height: 12),
+        TaskFilterBarPanel(viewModel: viewModel.filterViewModel),
         const SizedBox(height: 8),
         if (loadError != null)
           TasksLoadErrorPlaceholder(message: loadError)

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../task_filter/widgets/task_filter_bar_panel.dart';
 import '../view_model/home_view_model.dart';
 import 'status_filter_list.dart';
 import 'task_list.dart';
@@ -24,6 +25,10 @@ class HomeSmallPane extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.fromLTRB(24, 16, 24, 0),
           child: TodayHeaderPanel(viewModel: viewModel),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(24, 16, 24, 0),
+          child: TaskFilterBarPanel(viewModel: viewModel.filterViewModel),
         ),
         const SizedBox(height: 24),
         Padding(

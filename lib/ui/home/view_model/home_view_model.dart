@@ -14,6 +14,7 @@ import '../../../domain/services/order_for_new_status.dart';
 import '../../core/format/format_long_date.dart';
 import '../../core/format/weekday_names.dart';
 import '../../core/run_guarded.dart';
+import '../../task_filter/view_model/task_filter_view_model.dart';
 import 'home_tab.dart';
 
 /// Holds the home screen's state: the daily board of the selected day
@@ -24,9 +25,15 @@ class HomeViewModel extends ChangeNotifier {
   /// Starts on [today], which defaults to the current date and can be fixed
   /// in tests, and starts listening to its tasks and to the statuses. Also
   /// applies the end-of-day rule, so that overdue tasks are on today's board
-  /// even when the server's hourly run hasn't happened yet.
-  new({required this._taskRepository, required this.user, DateTime? today})
-    : _today = dateOnly(today ?? DateTime.now()) {
+  /// even when the server's hourly run hasn't happened yet. Shows only the
+  /// tasks that match [filterViewModel], and updates when it changes.
+  new({
+    required this._taskRepository,
+    required this.filterViewModel,
+    required this.user,
+    DateTime? today,
+  }) : _today = dateOnly(today ?? DateTime.now()) {
+    filterViewModel.addListener(notifyListeners);
     _statusSubscription = _taskRepository.streamStatuses().listen(
       _onStatuses,
       onError: _onStreamError,
@@ -36,6 +43,9 @@ class HomeViewModel extends ChangeNotifier {
   }
 
   final TaskRepository _taskRepository;
+
+  /// Search and filters shared with the calendar.
+  final TaskFilterViewModel filterViewModel;
 
   /// The signed-in user shown in the header.
   final User user;
@@ -92,7 +102,7 @@ class HomeViewModel extends ChangeNotifier {
   /// Tasks of the selected day in the selected status column, highest
   /// priority first.
   List<ScheduledTask> get visibleTasks {
-    return _tasks.where((ScheduledTask scheduled) {
+    return _matchingTasks.where((ScheduledTask scheduled) {
       return scheduled.occurrence.statusId == _selectedStatusId;
     }).toList();
   }
@@ -100,14 +110,14 @@ class HomeViewModel extends ChangeNotifier {
   /// Number of tasks on the selected day that the end-of-day rule moved
   /// there, for the banner above the board.
   int get movedTaskCount {
-    return _tasks.where((ScheduledTask scheduled) {
+    return _matchingTasks.where((ScheduledTask scheduled) {
       return scheduled.task.escalation?.toDate == _selectedDate;
     }).length;
   }
 
   /// Number of tasks of the selected day in the [status] column.
   int taskCount(TaskStatus status) {
-    return _tasks.where((ScheduledTask scheduled) {
+    return _matchingTasks.where((ScheduledTask scheduled) {
       return scheduled.occurrence.statusId == status.id;
     }).length;
   }
@@ -202,9 +212,17 @@ class HomeViewModel extends ChangeNotifier {
 
   @override
   void dispose() {
+    filterViewModel.removeListener(notifyListeners);
     _statusSubscription.cancel();
     _taskSubscription?.cancel();
     super.dispose();
+  }
+
+  /// The selected day's tasks that match the shared filter.
+  Iterable<ScheduledTask> get _matchingTasks {
+    return _tasks.where((ScheduledTask scheduled) {
+      return filterViewModel.filter.matches(scheduled.task);
+    });
   }
 
   /// Replaces the task subscription with one for the selected day and shows

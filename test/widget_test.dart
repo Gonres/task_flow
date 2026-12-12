@@ -17,6 +17,10 @@ import 'package:task_flow/ui/login/widgets/login_form_panel.dart';
 import 'package:task_flow/ui/login/widgets/sign_up_prompt_panel.dart';
 import 'package:task_flow/ui/sign_up/widgets/sign_up_form_panel.dart';
 import 'package:task_flow/ui/task_detail/widgets/task_detail_screen.dart';
+import 'package:task_flow/ui/task_filter/widgets/filter_button.dart';
+import 'package:task_flow/ui/task_filter/widgets/no_matching_tasks_placeholder.dart';
+import 'package:task_flow/ui/task_filter/widgets/search_button.dart';
+import 'package:task_flow/ui/task_filter/widgets/search_standalone_field.dart';
 import 'package:task_flow/ui/task_form/widgets/new_task_dialog.dart';
 import 'package:task_flow/ui/task_form/widgets/new_task_header_panel.dart';
 
@@ -298,5 +302,67 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(MonthDayTile), findsWidgets);
     expect(find.text('Plan sprint'), findsOneWidget);
+  });
+
+  testWidgets('search and filters narrow the board and can be cleared', (
+    WidgetTester tester,
+  ) async {
+    final FakeTaskRepository tasks = FakeTaskRepository();
+    for (final (String title, Priority priority) in <(String, Priority)>[
+      ('Fix login bug', Priority.high),
+      ('Write release notes', Priority.low),
+    ]) {
+      await tasks.createTask(
+        TaskDraft(
+          title: title,
+          priority: priority,
+          estimatedMinutes: 30,
+          assigneeIds: const <String>['user-1'],
+          startDate: DateTime.now(),
+        ),
+      );
+    }
+    await tester.pumpWidget(
+      TaskFlowApp(
+        authRepository: FakeAuthRepository(delay: Duration.zero),
+        taskRepository: tasks,
+        memberRepository: FakeMemberRepository(),
+      ),
+    );
+    await tester.enterText(
+      find.byKey(LoginFormPanel.emailFieldKey),
+      'aisha@taskflow.app',
+    );
+    await tester.enterText(
+      find.byKey(LoginFormPanel.passwordFieldKey),
+      'password123',
+    );
+    await tester.tap(find.byKey(LoginFormPanel.signInButtonKey));
+    await tester.pumpAndSettle();
+    expect(find.byType(TaskTile), findsNWidgets(2));
+
+    await tester.tap(find.byKey(SearchButton.buttonKey));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(SearchStandaloneField.fieldKey), 'login');
+    await tester.pumpAndSettle();
+    expect(find.byType(TaskTile), findsOneWidget);
+    expect(find.text('Fix login bug'), findsOneWidget);
+
+    await tester.enterText(find.byKey(SearchStandaloneField.fieldKey), 'xyz');
+    await tester.pumpAndSettle();
+    expect(find.text('No matching tasks'), findsOneWidget);
+    await tester.tap(find.byKey(NoMatchingTasksPlaceholder.clearButtonKey));
+    await tester.pumpAndSettle();
+    expect(find.byType(TaskTile), findsNWidgets(2));
+
+    await tester.tap(find.byKey(FilterButton.buttonKey));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilterChip, 'Low'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Done'));
+    await tester.pumpAndSettle();
+    expect(find.text('Write release notes'), findsOneWidget);
+    expect(find.text('Fix login bug'), findsNothing);
+    expect(find.widgetWithText(InputChip, 'Low'), findsOneWidget);
   });
 }

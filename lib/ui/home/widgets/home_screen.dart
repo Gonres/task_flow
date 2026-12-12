@@ -5,6 +5,7 @@ import '../../../domain/models/user.dart';
 import '../../calendar/view_model/calendar_view_model.dart';
 import '../../calendar/widgets/calendar_small_pane.dart';
 import '../../core/widgets/repository_scope.dart';
+import '../../task_filter/view_model/task_filter_view_model.dart';
 import '../../task_form/widgets/show_new_task_dialog.dart';
 import '../view_model/home_tab.dart';
 import '../view_model/home_view_model.dart';
@@ -28,8 +29,13 @@ class HomeScreen extends StatefulWidget {
 /// Creates the board's view model when the screen opens and the calendar's
 /// the first time its tab is shown, and disposes both on close.
 class _HomeScreenState extends State<HomeScreen> {
+  late final TaskFilterViewModel _filterViewModel = TaskFilterViewModel(
+    memberRepository: RepositoryScope.membersOf(context),
+    user: widget.user,
+  );
   late final HomeViewModel _viewModel = HomeViewModel(
     taskRepository: RepositoryScope.tasksOf(context),
+    filterViewModel: _filterViewModel,
     user: widget.user,
   );
 
@@ -40,6 +46,7 @@ class _HomeScreenState extends State<HomeScreen> {
   CalendarViewModel get _calendar {
     return _calendarViewModel ??= CalendarViewModel(
       taskRepository: RepositoryScope.tasksOf(context),
+      filterViewModel: _filterViewModel,
       user: widget.user,
     );
   }
@@ -48,6 +55,7 @@ class _HomeScreenState extends State<HomeScreen> {
   void dispose() {
     _viewModel.dispose();
     _calendarViewModel?.dispose();
+    _filterViewModel.dispose();
     super.dispose();
   }
 

@@ -8,6 +8,7 @@ import '../../core/widgets/show_status_picker_dialog.dart';
 import '../../core/widgets/task_tile.dart';
 import '../../core/widgets/tasks_load_error_placeholder.dart';
 import '../../task_detail/widgets/open_task_detail_screen.dart';
+import '../../task_filter/widgets/no_matching_tasks_placeholder.dart';
 import '../view_model/home_view_model.dart';
 import 'empty_tasks_placeholder.dart';
 import 'escalation_banner_panel.dart';
@@ -32,6 +33,11 @@ class TaskList extends StatelessWidget {
     }
     final List<ScheduledTask> tasks = viewModel.visibleTasks;
     if (tasks.isEmpty) {
+      if (viewModel.filterViewModel.filter.isActive) {
+        return NoMatchingTasksPlaceholder(
+          onClear: viewModel.filterViewModel.clear,
+        );
+      }
       return const EmptyTasksPlaceholder();
     }
     final int movedCount = viewModel.movedTaskCount;
