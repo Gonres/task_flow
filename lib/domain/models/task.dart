@@ -1,3 +1,4 @@
+import 'escalation.dart';
 import 'priority.dart';
 import 'recurrence_frequency.dart';
 
@@ -17,6 +18,7 @@ class const Task({
   required this.startDate,
   required this.createdById,
   required this.createdAt,
+  this.escalation,
 }) {
   final String id;
 
@@ -51,6 +53,10 @@ class const Task({
   final String createdById;
 
   final DateTime createdAt;
+
+  /// Last time the end-of-day rule moved this task, or null when it never
+  /// did.
+  final Escalation? escalation;
 
   /// Whether the task repeats. One-time tasks are moved and escalated when
   /// missed, recurring ones are not.

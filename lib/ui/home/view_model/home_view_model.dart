@@ -22,7 +22,9 @@ import 'home_tab.dart';
 /// devices show up right away.
 class HomeViewModel extends ChangeNotifier {
   /// Starts on [today], which defaults to the current date and can be fixed
-  /// in tests, and starts listening to its tasks and to the statuses.
+  /// in tests, and starts listening to its tasks and to the statuses. Also
+  /// applies the end-of-day rule, so that overdue tasks are on today's board
+  /// even when the server's hourly run hasn't happened yet.
   new({required this._taskRepository, required this.user, DateTime? today})
     : _today = dateOnly(today ?? DateTime.now()) {
     _statusSubscription = _taskRepository.streamStatuses().listen(
@@ -30,6 +32,7 @@ class HomeViewModel extends ChangeNotifier {
       onError: _onStreamError,
     );
     _listenToDay();
+    runGuarded(() => _taskRepository.processOverdueTasks(_today));
   }
 
   final TaskRepository _taskRepository;
@@ -92,6 +95,14 @@ class HomeViewModel extends ChangeNotifier {
     return _tasks.where((ScheduledTask scheduled) {
       return scheduled.occurrence.statusId == _selectedStatusId;
     }).toList();
+  }
+
+  /// Number of tasks on the selected day that the end-of-day rule moved
+  /// there, for the banner above the board.
+  int get movedTaskCount {
+    return _tasks.where((ScheduledTask scheduled) {
+      return scheduled.task.escalation?.toDate == _selectedDate;
+    }).length;
   }
 
   /// Number of tasks of the selected day in the [status] column.

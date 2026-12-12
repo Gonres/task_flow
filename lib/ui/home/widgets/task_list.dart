@@ -1,17 +1,21 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../domain/models/escalation.dart';
 import '../../../domain/models/scheduled_task.dart';
 import '../../../domain/models/task_status.dart';
+import '../../core/format/format_escalation_note.dart';
 import '../../core/widgets/show_status_picker_dialog.dart';
 import '../../task_detail/widgets/open_task_detail_screen.dart';
 import '../view_model/home_view_model.dart';
 import 'empty_tasks_placeholder.dart';
+import 'escalation_banner_panel.dart';
 import 'task_tile.dart';
 import 'tasks_load_error_placeholder.dart';
 
 /// Cards of the selected day in the selected status column, or a loading,
-/// error or empty state. Tapping a card opens its details; a long press
-/// moves it to another status straight from the board.
+/// error or empty state, with a banner on top when the end-of-day rule moved
+/// tasks to this day. Tapping a card opens its details; a long press moves
+/// it to another status straight from the board.
 class TaskList extends StatelessWidget {
   const new({super.key, required this.viewModel});
 
@@ -30,19 +34,28 @@ class TaskList extends StatelessWidget {
     if (tasks.isEmpty) {
       return const EmptyTasksPlaceholder();
     }
+    final int movedCount = viewModel.movedTaskCount;
+    final int offset = movedCount > 0 ? 1 : 0;
     return ListView.separated(
       // Leaves room below the last card for the floating + button.
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
-      itemCount: tasks.length,
+      itemCount: tasks.length + offset,
       separatorBuilder: (BuildContext context, int index) {
         return const SizedBox(height: 12);
       },
       itemBuilder: (BuildContext context, int index) {
-        final ScheduledTask scheduled = tasks[index];
+        if (index < offset) {
+          return EscalationBannerPanel(count: movedCount);
+        }
+        final ScheduledTask scheduled = tasks[index - offset];
+        final Escalation? escalation = scheduled.task.escalation;
         return TaskTile(
           key: ValueKey<String>(scheduled.task.id),
           task: scheduled.task,
           isDone: viewModel.isDone(scheduled.occurrence.statusId),
+          escalationNote: escalation?.toDate == scheduled.occurrence.date
+              ? formatEscalationNote(escalation!)
+              : null,
           onTap: () => openTaskDetailScreen(
             context,
             scheduled: scheduled,

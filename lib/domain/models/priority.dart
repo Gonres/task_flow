@@ -14,4 +14,14 @@ enum Priority {
       Priority.high => Priority.high,
     };
   }
+
+  /// This priority raised by [levels] levels, stopping at [high], for a task
+  /// that missed [levels] days in a row.
+  Priority escalatedBy(int levels) {
+    final int index = (this.index + levels).clamp(
+      0,
+      Priority.values.length - 1,
+    );
+    return Priority.values[index];
+  }
 }

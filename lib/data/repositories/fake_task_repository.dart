@@ -2,6 +2,7 @@ import 'dart:async';
 
 import '../../domain/models/comment.dart';
 import '../../domain/models/default_task_statuses.dart';
+import '../../domain/models/escalation.dart';
 import '../../domain/models/scheduled_task.dart';
 import '../../domain/models/subtask.dart';
 import '../../domain/models/task.dart';
@@ -32,11 +33,8 @@ class FakeTaskRepository implements TaskRepository {
 
   /// Emits the statuses right away and after every change.
   @override
-  Stream<List<TaskStatus>> streamStatuses() async* {
-    yield List<TaskStatus>.unmodifiable(_statuses);
-    await for (final void _ in _changes.stream) {
-      yield List<TaskStatus>.unmodifiable(_statuses);
-    }
+  Stream<List<TaskStatus>> streamStatuses() {
+    return _watch(() => List<TaskStatus>.unmodifiable(_statuses));
   }
 
   @override
@@ -60,11 +58,8 @@ class FakeTaskRepository implements TaskRepository {
   /// Emits the tasks on [date] right away and after every change. Ignores
   /// the time of day of all dates, like the database's `date` columns.
   @override
-  Stream<List<ScheduledTask>> streamScheduledTasks(DateTime date) async* {
-    yield _scheduleDay(date);
-    await for (final void _ in _changes.stream) {
-      yield _scheduleDay(date);
-    }
+  Stream<List<ScheduledTask>> streamScheduledTasks(DateTime date) {
+    return _watch(() => _scheduleDay(date));
   }
 
   @override
@@ -134,11 +129,8 @@ class FakeTaskRepository implements TaskRepository {
 
   /// Emits the subtasks of the task right away and after every change.
   @override
-  Stream<List<Subtask>> streamSubtasks(String taskId) async* {
-    yield _subtasksOf(taskId);
-    await for (final void _ in _changes.stream) {
-      yield _subtasksOf(taskId);
-    }
+  Stream<List<Subtask>> streamSubtasks(String taskId) {
+    return _watch(() => _subtasksOf(taskId));
   }
 
   @override
@@ -174,11 +166,8 @@ class FakeTaskRepository implements TaskRepository {
 
   /// Emits the comments on the task right away and after every change.
   @override
-  Stream<List<Comment>> streamComments(String taskId) async* {
-    yield _commentsOn(taskId);
-    await for (final void _ in _changes.stream) {
-      yield _commentsOn(taskId);
-    }
+  Stream<List<Comment>> streamComments(String taskId) {
+    return _watch(() => _commentsOn(taskId));
   }
 
   @override
@@ -197,6 +186,86 @@ class FakeTaskRepository implements TaskRepository {
       ),
     );
     _changes.add(null);
+  }
+
+  /// Moves overdue one-time tasks like the `process_overdue_tasks` database
+  /// function does.
+  @override
+  Future<int> processOverdueTasks(DateTime today) async {
+    await _simulateLatency();
+    final DateTime day = dateOnly(today);
+    int moved = 0;
+    for (int i = 0; i < _occurrences.length; i++) {
+      final TaskOccurrence occurrence = _occurrences[i];
+      final Task? task = _tasks[occurrence.taskId];
+      if (task == null ||
+          task.isRecurring ||
+          !occurrence.date.isBefore(day) ||
+          _isDone(occurrence.statusId)) {
+        continue;
+      }
+      final int missedDays = day.difference(occurrence.date).inDays;
+      _tasks[task.id] = _escalated(task, occurrence.date, day, missedDays);
+      _occurrences[i] = TaskOccurrence(
+        taskId: task.id,
+        date: day,
+        statusId: occurrence.statusId,
+      );
+      moved++;
+    }
+    if (moved > 0) {
+      _changes.add(null);
+    }
+    return moved;
+  }
+
+  bool _isDone(String statusId) {
+    return _statuses.any((TaskStatus s) => s.id == statusId && s.isDone);
+  }
+
+  /// [task] moved from [from] to [to] with its priority raised by
+  /// [missedDays] levels.
+  static Task _escalated(
+    Task task,
+    DateTime from,
+    DateTime to,
+    int missedDays,
+  ) {
+    return Task(
+      id: task.id,
+      title: task.title,
+      description: task.description,
+      priority: task.priority.escalatedBy(missedDays),
+      estimatedMinutes: task.estimatedMinutes,
+      typeId: task.typeId,
+      projectId: task.projectId,
+      assigneeIds: task.assigneeIds,
+      recurrence: task.recurrence,
+      startDate: task.startDate,
+      createdById: task.createdById,
+      createdAt: task.createdAt,
+      escalation: Escalation(
+        fromDate: from,
+        toDate: to,
+        previousPriority: task.priority,
+      ),
+    );
+  }
+
+  /// Returns a stream that emits [read] right away and after every change.
+  /// Subscribes to changes before the first emission, so that no change can
+  /// slip in between and get lost.
+  Stream<T> _watch<T>(T Function() read) {
+    StreamSubscription<void>? subscription;
+    late final StreamController<T> controller;
+    controller = StreamController<T>(
+      onListen: () {
+        subscription = _changes.stream.listen((_) => controller.add(read()));
+        controller.add(read());
+      },
+      onCancel: () => subscription?.cancel(),
+    );
+    return controller.stream;
   }
 
   /// Waits for [delay]. Skips waiting entirely when it's zero, so that tests
@@ -229,6 +298,7 @@ class FakeTaskRepository implements TaskRepository {
       startDate: task.startDate,
       createdById: task.createdById,
       createdAt: task.createdAt,
+      escalation: task.escalation,
     );
   }
 

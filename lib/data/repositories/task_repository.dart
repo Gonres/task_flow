@@ -65,4 +65,10 @@ abstract class TaskRepository {
   /// Adds a comment with [text] by the current user to the task with
   /// [taskId].
   Future<void> createComment({required String taskId, required String text});
+
+  /// Applies the end-of-day rule (UC-09): moves every unfinished one-time
+  /// task scheduled before [today] to [today] and raises its priority one
+  /// level per missed day. Recurring tasks are left alone. Safe to call any
+  /// number of times. Returns how many tasks were moved.
+  Future<int> processOverdueTasks(DateTime today);
 }

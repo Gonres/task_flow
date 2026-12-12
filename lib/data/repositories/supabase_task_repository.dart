@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../domain/models/comment.dart';
+import '../../domain/models/escalation.dart';
 import '../../domain/models/priority.dart';
 import '../../domain/models/recurrence_frequency.dart';
 import '../../domain/models/scheduled_task.dart';
@@ -191,6 +192,18 @@ class SupabaseTaskRepository implements TaskRepository {
     });
   }
 
+  /// Calls the `process_overdue_tasks` database function, which moves the
+  /// tasks of the whole team in one transaction.
+  @override
+  Future<int> processOverdueTasks(DateTime today) {
+    return _translateErrors(() {
+      return _client.rpc<int>(
+        'process_overdue_tasks',
+        params: <String, Object>{'p_today': _formatDate(today)},
+      );
+    });
+  }
+
   /// Opens a realtime channel that adds an event to [changes] whenever a
   /// row of the task tables changes.
   RealtimeChannel _subscribeToTaskChanges(StreamController<void> changes) {
@@ -363,6 +376,23 @@ class SupabaseTaskRepository implements TaskRepository {
       startDate: DateTime.parse(row['start_date'] as String),
       createdById: row['created_by'] as String,
       createdAt: DateTime.parse(row['created_at'] as String),
+      escalation: _toEscalation(row),
+    );
+  }
+
+  /// Parses the escalation columns of a task row, which are all null until
+  /// the end-of-day rule first moves the task.
+  static Escalation? _toEscalation(Map<String, dynamic> row) {
+    final String? escalatedOn = row['escalated_on'] as String?;
+    final String? fromDate = row['escalated_from_date'] as String?;
+    final String? fromPriority = row['escalated_from_priority'] as String?;
+    if (escalatedOn == null || fromDate == null || fromPriority == null) {
+      return null;
+    }
+    return Escalation(
+      fromDate: DateTime.parse(fromDate),
+      toDate: DateTime.parse(escalatedOn),
+      previousPriority: Priority.values.byName(fromPriority),
     );
   }
 }

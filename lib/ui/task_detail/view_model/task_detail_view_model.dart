@@ -6,6 +6,7 @@ import '../../../data/repositories/member_repository.dart';
 import '../../../data/repositories/task_exception.dart';
 import '../../../data/repositories/task_repository.dart';
 import '../../../domain/models/comment.dart';
+import '../../../domain/models/escalation.dart';
 import '../../../domain/models/recurrence_frequency.dart';
 import '../../../domain/models/scheduled_task.dart';
 import '../../../domain/models/subtask.dart';
@@ -13,6 +14,7 @@ import '../../../domain/models/task.dart';
 import '../../../domain/models/task_status.dart';
 import '../../../domain/models/user.dart';
 import '../../../domain/services/date_only.dart';
+import '../../core/format/format_escalation_note.dart';
 import '../../core/format/format_long_date.dart';
 import '../../core/format/format_relative_time.dart';
 import '../../core/run_guarded.dart';
@@ -125,6 +127,16 @@ class TaskDetailViewModel extends ChangeNotifier {
       return '$day · one-time';
     }
     return '$day · repeats ${recurrence.name}';
+  }
+
+  /// Says where the end-of-day rule moved the task from, such as "Moved
+  /// from yesterday · was Medium", or null when it wasn't moved to [date].
+  String? get escalationNote {
+    final Escalation? escalation = task?.escalation;
+    if (escalation == null || escalation.toDate != date) {
+      return null;
+    }
+    return formatEscalationNote(escalation);
   }
 
   /// Name of the member with [userId], or "Unknown member" when they aren't

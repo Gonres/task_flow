@@ -1,9 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../domain/models/priority.dart';
 import '../../../domain/models/subtask.dart';
 import '../../../domain/models/task.dart';
 import '../../../domain/models/task_status.dart';
 import '../../../domain/models/user.dart';
+import '../../core/theme/priority_color.dart';
 import '../../core/widgets/repository_scope.dart';
 import '../../core/widgets/status_picker_dialog.dart';
 import '../view_model/task_detail_view_model.dart';
@@ -102,11 +104,21 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
   /// and comments.
   Widget _buildDetails(BuildContext context, Task task) {
     final ThemeData theme = Theme.of(context);
+    final String? escalationNote = _viewModel.escalationNote;
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
       children: <Widget>[
         Text(task.title, style: theme.textTheme.headlineSmall),
+        if (escalationNote != null) ...<Widget>[
+          const SizedBox(height: 4),
+          Text(
+            escalationNote,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: priorityColor(Priority.medium, theme.brightness),
+            ),
+          ),
+        ],
         if (task.description.isNotEmpty) ...<Widget>[
           const SizedBox(height: 8),
           Text(

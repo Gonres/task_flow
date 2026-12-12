@@ -166,6 +166,28 @@ void main() {
     rejectingViewModel.dispose();
   });
 
+  test('moves overdue tasks to today when it opens', () async {
+    final FakeTaskRepository overdue = FakeTaskRepository();
+    await overdue.createTask(
+      _draft(
+        'Yesterday',
+        priority: Priority.low,
+        startDate: DateTime(2026, 3, 11),
+      ),
+    );
+    final HomeViewModel opened = HomeViewModel(
+      taskRepository: overdue,
+      user: const User(id: 'user-1', email: 'a@b.c', name: 'Aisha'),
+      today: _today,
+    );
+    await pumpEventQueue();
+
+    expect(_titles(opened.visibleTasks), <String>['Yesterday']);
+    expect(opened.visibleTasks.single.task.priority, Priority.medium);
+    expect(opened.movedTaskCount, 1);
+    opened.dispose();
+  });
+
   test('adding a status puts it before Completed and selects it', () async {
     await pumpEventQueue();
 
