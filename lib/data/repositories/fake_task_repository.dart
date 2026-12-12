@@ -10,7 +10,9 @@ import '../../domain/models/task_draft.dart';
 import '../../domain/models/task_occurrence.dart';
 import '../../domain/models/task_status.dart';
 import '../../domain/services/date_only.dart';
+import '../../domain/services/days_between.dart';
 import '../../domain/services/schedule_day.dart';
+import '../../domain/services/schedule_range.dart';
 import 'task_exception.dart';
 import 'task_repository.dart';
 
@@ -60,6 +62,44 @@ class FakeTaskRepository implements TaskRepository {
   @override
   Stream<List<ScheduledTask>> streamScheduledTasks(DateTime date) {
     return _watch(() => _scheduleDay(date));
+  }
+
+  @override
+  Stream<List<ScheduledTask>> streamScheduledTasksBetween({
+    required DateTime first,
+    required DateTime last,
+  }) {
+    return _watch(() {
+      return scheduleRange(
+        first: dateOnly(first),
+        last: dateOnly(last),
+        tasks: _tasks.values,
+        occurrences: _occurrences,
+      );
+    });
+  }
+
+  /// Moves the stored occurrence of a one-time task. Does nothing for
+  /// recurring tasks and tasks that aren't on [from].
+  @override
+  Future<void> moveTask({
+    required String taskId,
+    required DateTime from,
+    required DateTime to,
+  }) async {
+    await _simulateLatency();
+    final int index = _occurrences.indexWhere((TaskOccurrence occurrence) {
+      return occurrence.taskId == taskId && occurrence.date == dateOnly(from);
+    });
+    if (index < 0 || (_tasks[taskId]?.isRecurring ?? true)) {
+      return;
+    }
+    _occurrences[index] = TaskOccurrence(
+      taskId: taskId,
+      date: dateOnly(to),
+      statusId: _occurrences[index].statusId,
+    );
+    _changes.add(null);
   }
 
   @override
@@ -204,7 +244,7 @@ class FakeTaskRepository implements TaskRepository {
           _isDone(occurrence.statusId)) {
         continue;
       }
-      final int missedDays = day.difference(occurrence.date).inDays;
+      final int missedDays = daysBetween(occurrence.date, day);
       _tasks[task.id] = _escalated(task, occurrence.date, day, missedDays);
       _occurrences[i] = TaskOccurrence(
         taskId: task.id,

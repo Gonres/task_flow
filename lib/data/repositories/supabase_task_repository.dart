@@ -12,7 +12,7 @@ import '../../domain/models/task.dart';
 import '../../domain/models/task_draft.dart';
 import '../../domain/models/task_occurrence.dart';
 import '../../domain/models/task_status.dart';
-import '../../domain/services/schedule_day.dart';
+import '../../domain/services/schedule_range.dart';
 import 'task_exception.dart';
 import 'task_repository.dart';
 
@@ -54,17 +54,25 @@ class SupabaseTaskRepository implements TaskRepository {
     return _toStatus(row);
   }
 
-  /// Loads the day once, then reloads it whenever a task, assignee or
+  @override
+  Stream<List<ScheduledTask>> streamScheduledTasks(DateTime date) {
+    return streamScheduledTasksBetween(first: date, last: date);
+  }
+
+  /// Loads the range once, then reloads it whenever a task, assignee or
   /// occurrence changes anywhere, because a change to a recurring task can
   /// affect any day. Closes the realtime channel when the listener cancels.
   @override
-  Stream<List<ScheduledTask>> streamScheduledTasks(DateTime date) async* {
+  Stream<List<ScheduledTask>> streamScheduledTasksBetween({
+    required DateTime first,
+    required DateTime last,
+  }) async* {
     final StreamController<void> changes = StreamController<void>();
     final RealtimeChannel channel = _subscribeToTaskChanges(changes);
     try {
-      yield await _fetchScheduledTasks(date);
+      yield await _fetchScheduledTasks(first, last);
       await for (final void _ in changes.stream) {
-        yield await _fetchScheduledTasks(date);
+        yield await _fetchScheduledTasks(first, last);
       }
     } finally {
       await _client.removeChannel(channel);
@@ -204,6 +212,23 @@ class SupabaseTaskRepository implements TaskRepository {
     });
   }
 
+  /// Moves the one-time task's stored occurrence. Recurring tasks have no
+  /// stored occurrence on days nobody touched, so they're refused here too.
+  @override
+  Future<void> moveTask({
+    required String taskId,
+    required DateTime from,
+    required DateTime to,
+  }) async {
+    await _translateErrors(() {
+      return _client
+          .from('task_occurrences')
+          .update(<String, Object>{'date': _formatDate(to)})
+          .eq('task_id', taskId)
+          .eq('date', _formatDate(from));
+    });
+  }
+
   /// Opens a realtime channel that adds an event to [changes] whenever a
   /// row of the task tables changes.
   RealtimeChannel _subscribeToTaskChanges(StreamController<void> changes) {
@@ -225,17 +250,21 @@ class SupabaseTaskRepository implements TaskRepository {
     return channel.subscribe();
   }
 
-  /// Loads the stored occurrences on [date] together with their tasks and
-  /// every recurring task that has started by then, and combines them into
-  /// the day's schedule.
-  Future<List<ScheduledTask>> _fetchScheduledTasks(DateTime date) async {
-    final String day = _formatDate(date);
+  /// Loads the stored occurrences from [first] to [last] together with their
+  /// tasks and every recurring task that has started by [last], and combines
+  /// them into the schedule of each day.
+  Future<List<ScheduledTask>> _fetchScheduledTasks(
+    DateTime first,
+    DateTime last,
+  ) async {
+    final String lastDay = _formatDate(last);
     final List<Map<String, dynamic>> occurrenceRows = await _translateErrors(
       () {
         return _client
             .from('task_occurrences')
             .select('task_id, date, status_id')
-            .eq('date', day);
+            .gte('date', _formatDate(first))
+            .lte('date', lastDay);
       },
     );
     final List<TaskOccurrence> occurrences = occurrenceRows
@@ -245,17 +274,18 @@ class SupabaseTaskRepository implements TaskRepository {
       return _client
           .from('tasks')
           .select(_taskColumns)
-          .or(_scheduledTasksFilter(day, occurrences));
+          .or(_scheduledTasksFilter(lastDay, occurrences));
     });
-    return scheduleDay(
-      date: date,
+    return scheduleRange(
+      first: DateTime(first.year, first.month, first.day),
+      last: DateTime(last.year, last.month, last.day),
       tasks: taskRows.map(_toTaskWithAssignees),
       occurrences: occurrences,
     );
   }
 
   /// PostgREST filter for the tasks of [occurrences] plus every recurring
-  /// task that starts on or before [day].
+  /// task that starts on or before [day], the last day of the range.
   static String _scheduledTasksFilter(
     String day,
     List<TaskOccurrence> occurrences,
@@ -266,6 +296,7 @@ class SupabaseTaskRepository implements TaskRepository {
     }
     final String ids = occurrences
         .map((TaskOccurrence occurrence) => occurrence.taskId)
+        .toSet()
         .join(',');
     return 'id.in.($ids),$recurring';
   }

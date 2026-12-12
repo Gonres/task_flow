@@ -23,6 +23,23 @@ abstract class TaskRepository {
   /// whenever any of them changes. [date] must be without time of day.
   Stream<List<ScheduledTask>> streamScheduledTasks(DateTime date);
 
+  /// Emits the tasks scheduled from [first] to [last] inclusive, day by day,
+  /// and again whenever any of them changes, for the calendar (UC-07). Both
+  /// dates must be without time of day.
+  Stream<List<ScheduledTask>> streamScheduledTasksBetween({
+    required DateTime first,
+    required DateTime last,
+  });
+
+  /// Moves the one-time task with [taskId] from [from] to [to], keeping its
+  /// status and priority. Recurring tasks can't be moved day by day, because
+  /// their days follow from the pattern.
+  Future<void> moveTask({
+    required String taskId,
+    required DateTime from,
+    required DateTime to,
+  });
+
   /// Stores a new task from [draft] authored by the current user and returns
   /// it. A one-time task is scheduled on its start date right away; the days
   /// of a recurring task follow from its pattern.

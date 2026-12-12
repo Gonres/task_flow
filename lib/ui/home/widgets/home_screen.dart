@@ -2,6 +2,8 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../domain/models/user.dart';
+import '../../calendar/view_model/calendar_view_model.dart';
+import '../../calendar/widgets/calendar_small_pane.dart';
 import '../../core/widgets/repository_scope.dart';
 import '../../task_form/widgets/show_new_task_dialog.dart';
 import '../view_model/home_tab.dart';
@@ -11,9 +13,9 @@ import 'coming_soon_placeholder.dart';
 import 'home_navigation_panel.dart';
 import 'home_small_pane.dart';
 
-/// Screen shown after sign-in: today's tasks with the bottom navigation to
-/// the other sections. Owns its view model, so that the state is dropped when
-/// the user leaves the screen.
+/// Screen shown after sign-in: today's board and the calendar, with the
+/// bottom navigation to the other sections. Owns their view models, so that
+/// the state is dropped when the user leaves the screen.
 class HomeScreen extends StatefulWidget {
   const new({super.key, required this.user});
 
@@ -23,16 +25,29 @@ class HomeScreen extends StatefulWidget {
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
-/// Creates the view model when the screen opens and disposes it on close.
+/// Creates the board's view model when the screen opens and the calendar's
+/// the first time its tab is shown, and disposes both on close.
 class _HomeScreenState extends State<HomeScreen> {
   late final HomeViewModel _viewModel = HomeViewModel(
     taskRepository: RepositoryScope.tasksOf(context),
     user: widget.user,
   );
 
+  CalendarViewModel? _calendarViewModel;
+
+  /// The calendar's view model, created on first use so that its tasks only
+  /// load once somebody opens the calendar.
+  CalendarViewModel get _calendar {
+    return _calendarViewModel ??= CalendarViewModel(
+      taskRepository: RepositoryScope.tasksOf(context),
+      user: widget.user,
+    );
+  }
+
   @override
   void dispose() {
     _viewModel.dispose();
+    _calendarViewModel?.dispose();
     super.dispose();
   }
 
@@ -48,20 +63,15 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  /// Returns the scaffold with the body of the selected tab. Only the today
-  /// tab has content and a button to add tasks so far.
+  /// Returns the scaffold with the body of the selected tab. The today and
+  /// calendar tabs have content and a button to add tasks so far.
   Widget _buildScaffold(BuildContext context, Widget? child) {
     final HomeTab tab = _viewModel.selectedTab;
 
     return Scaffold(
-      body: SafeArea(
-        bottom: false,
-        child: tab == HomeTab.today
-            ? HomeSmallPane(viewModel: _viewModel)
-            : ComingSoonPlaceholder(section: tab.label),
-      ),
-      floatingActionButton: tab == HomeTab.today
-          ? AddTaskButton(onPressed: () => _openNewTask(context))
+      body: SafeArea(bottom: false, child: _buildTab(tab)),
+      floatingActionButton: tab == HomeTab.today || tab == HomeTab.calendar
+          ? AddTaskButton(onPressed: () => _openNewTask(context, tab))
           : null,
       bottomNavigationBar: HomeNavigationPanel(
         selectedTab: tab,
@@ -70,12 +80,32 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  /// Opens the new task form, starting on the day shown on the board.
-  void _openNewTask(BuildContext context) {
+  /// Returns the body of [tab]; sections without content yet say so.
+  Widget _buildTab(HomeTab tab) {
+    switch (tab) {
+      case HomeTab.today:
+        return HomeSmallPane(viewModel: _viewModel);
+      case HomeTab.calendar:
+        return ListenableBuilder(
+          listenable: _calendar,
+          builder: (BuildContext context, Widget? child) {
+            return CalendarSmallPane(viewModel: _calendar);
+          },
+        );
+      case HomeTab.backlog:
+      case HomeTab.team:
+        return ComingSoonPlaceholder(section: tab.label);
+    }
+  }
+
+  /// Opens the new task form, starting on the day selected in [tab].
+  void _openNewTask(BuildContext context, HomeTab tab) {
     showNewTaskDialog(
       context,
       user: widget.user,
-      initialDate: _viewModel.selectedDate,
+      initialDate: tab == HomeTab.calendar
+          ? _calendar.selectedDate
+          : _viewModel.selectedDate,
     );
   }
 }

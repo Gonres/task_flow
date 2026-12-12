@@ -1,18 +1,18 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-
 import 'package:task_flow/data/repositories/fake_auth_repository.dart';
 import 'package:task_flow/data/repositories/fake_member_repository.dart';
 import 'package:task_flow/data/repositories/fake_task_repository.dart';
 import 'package:task_flow/domain/models/priority.dart';
 import 'package:task_flow/domain/models/task_draft.dart';
 import 'package:task_flow/task_flow_app.dart';
+import 'package:task_flow/ui/calendar/widgets/month_day_tile.dart';
+import 'package:task_flow/ui/core/widgets/task_tile.dart';
 import 'package:task_flow/ui/home/widgets/add_status_button.dart';
 import 'package:task_flow/ui/home/widgets/add_status_dialog.dart';
 import 'package:task_flow/ui/home/widgets/add_task_button.dart';
 import 'package:task_flow/ui/home/widgets/home_screen.dart';
 import 'package:task_flow/ui/home/widgets/status_filter_tile.dart';
-import 'package:task_flow/ui/home/widgets/task_tile.dart';
 import 'package:task_flow/ui/login/widgets/login_form_panel.dart';
 import 'package:task_flow/ui/login/widgets/sign_up_prompt_panel.dart';
 import 'package:task_flow/ui/sign_up/widgets/sign_up_form_panel.dart';
@@ -257,5 +257,46 @@ void main() {
     );
     expect(find.text('Comments 1'), findsOneWidget);
     expect(find.text('Looks good'), findsOneWidget);
+  });
+
+  testWidgets('the calendar shows the week and the month', (
+    WidgetTester tester,
+  ) async {
+    final FakeTaskRepository tasks = FakeTaskRepository();
+    await tasks.createTask(
+      TaskDraft(
+        title: 'Plan sprint',
+        priority: Priority.medium,
+        estimatedMinutes: 60,
+        startDate: DateTime.now(),
+      ),
+    );
+    await tester.pumpWidget(
+      TaskFlowApp(
+        authRepository: FakeAuthRepository(delay: Duration.zero),
+        taskRepository: tasks,
+        memberRepository: FakeMemberRepository(),
+      ),
+    );
+    await tester.enterText(
+      find.byKey(LoginFormPanel.emailFieldKey),
+      'aisha@taskflow.app',
+    );
+    await tester.enterText(
+      find.byKey(LoginFormPanel.passwordFieldKey),
+      'password123',
+    );
+    await tester.tap(find.byKey(LoginFormPanel.signInButtonKey));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Calendar'));
+    await tester.pumpAndSettle();
+    expect(find.text('Plan sprint'), findsOneWidget);
+    expect(find.textContaining('Today · '), findsOneWidget);
+
+    await tester.tap(find.text('Month'));
+    await tester.pumpAndSettle();
+    expect(find.byType(MonthDayTile), findsWidgets);
+    expect(find.text('Plan sprint'), findsOneWidget);
   });
 }

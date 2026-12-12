@@ -5,12 +5,12 @@ import '../../../domain/models/scheduled_task.dart';
 import '../../../domain/models/task_status.dart';
 import '../../core/format/format_escalation_note.dart';
 import '../../core/widgets/show_status_picker_dialog.dart';
+import '../../core/widgets/task_tile.dart';
+import '../../core/widgets/tasks_load_error_placeholder.dart';
 import '../../task_detail/widgets/open_task_detail_screen.dart';
 import '../view_model/home_view_model.dart';
 import 'empty_tasks_placeholder.dart';
 import 'escalation_banner_panel.dart';
-import 'task_tile.dart';
-import 'tasks_load_error_placeholder.dart';
 
 /// Cards of the selected day in the selected status column, or a loading,
 /// error or empty state, with a banner on top when the end-of-day rule moved
