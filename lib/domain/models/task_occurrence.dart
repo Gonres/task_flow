@@ -1,13 +1,12 @@
-/// One scheduled day of a task. A one-time task has a single occurrence that
-/// moves forward when missed; a recurring task has one per repetition, each
-/// with its own status, so missing one day doesn't affect the others.
+/// One scheduled day of a task. A one-time task has a single stored
+/// occurrence that moves forward when missed. Days of a recurring task are
+/// calculated from its pattern and stored only once their status changes, so
+/// each day keeps its own status and missing one doesn't affect the others.
 class const TaskOccurrence({
-  required this.id,
   required this.taskId,
   required this.date,
   required this.statusId,
 }) {
-  final String id;
   final String taskId;
 
   /// Day the work is scheduled for, without time of day.

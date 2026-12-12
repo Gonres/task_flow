@@ -12,7 +12,8 @@ class const TaskStatus({
   /// Name of the status as shown to the user.
   final String name;
 
-  /// Position of the status in the workflow; lower comes first.
+  /// Position of the status in the workflow; lower comes first. Defaults are
+  /// 10 apart so that custom statuses fit between them.
   final int order;
 
   /// Whether tasks in this status count as finished, so that the end-of-day
