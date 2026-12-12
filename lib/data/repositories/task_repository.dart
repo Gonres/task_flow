@@ -12,6 +12,11 @@ abstract class TaskRepository {
   /// added, renamed or removed.
   Stream<List<TaskStatus>> streamStatuses();
 
+  /// Adds a custom status named [name] at workflow position [order] and
+  /// returns it. It is never finished, so the end-of-day rule still moves
+  /// tasks that are in it.
+  Future<TaskStatus> createStatus({required String name, required int order});
+
   /// Emits the tasks scheduled on [date], highest priority first, and again
   /// whenever any of them changes. [date] must be without time of day.
   Stream<List<ScheduledTask>> streamScheduledTasks(DateTime date);

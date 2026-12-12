@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../view_model/home_view_model.dart';
-import 'empty_tasks_placeholder.dart';
 import 'status_filter_list.dart';
+import 'task_list.dart';
 import 'today_header_panel.dart';
 import 'week_strip_panel.dart';
 
@@ -37,7 +37,7 @@ class HomeSmallPane extends StatelessWidget {
         Expanded(
           child: ColoredBox(
             color: theme.colorScheme.surfaceContainerHigh,
-            child: const EmptyTasksPlaceholder(),
+            child: TaskList(viewModel: viewModel),
           ),
         ),
       ],

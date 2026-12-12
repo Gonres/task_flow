@@ -18,16 +18,37 @@ class FakeTaskRepository implements TaskRepository {
   final String userId;
   final Duration delay;
 
+  final List<TaskStatus> _statuses = <TaskStatus>[...defaultTaskStatuses];
   final Map<String, Task> _tasks = <String, Task>{};
   final List<TaskOccurrence> _occurrences = <TaskOccurrence>[];
   final StreamController<void> _changes = StreamController<void>.broadcast();
   int _nextId = 1;
 
-  /// Always emits the default statuses, because the fake can't add custom
-  /// ones.
+  /// Emits the statuses right away and after every change.
   @override
-  Stream<List<TaskStatus>> streamStatuses() {
-    return Stream<List<TaskStatus>>.value(defaultTaskStatuses);
+  Stream<List<TaskStatus>> streamStatuses() async* {
+    yield List<TaskStatus>.unmodifiable(_statuses);
+    await for (final void _ in _changes.stream) {
+      yield List<TaskStatus>.unmodifiable(_statuses);
+    }
+  }
+
+  @override
+  Future<TaskStatus> createStatus({
+    required String name,
+    required int order,
+  }) async {
+    await Future<void>.delayed(delay);
+    final TaskStatus status = TaskStatus(
+      id: 'status-${_nextId++}',
+      name: name,
+      order: order,
+    );
+    _statuses
+      ..add(status)
+      ..sort((TaskStatus a, TaskStatus b) => a.order.compareTo(b.order));
+    _changes.add(null);
+    return status;
   }
 
   /// Emits the tasks on [date] right away and after every change.

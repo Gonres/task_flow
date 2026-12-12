@@ -10,11 +10,13 @@ class TaskRepositoryScope extends InheritedWidget {
 
   final TaskRepository repository;
 
-  /// Returns the repository of the nearest scope above [context]. Fails when
-  /// there is none, because every task screen needs one.
+  /// Returns the repository of the nearest scope above [context]. Doesn't
+  /// subscribe to changes, because the repository stays the same for the
+  /// app's lifetime, so it can be called from `initState` and callbacks.
+  /// Fails when there is no scope, because every task screen needs one.
   static TaskRepository of(BuildContext context) {
     final TaskRepositoryScope? scope = context
-        .dependOnInheritedWidgetOfExactType<TaskRepositoryScope>();
+        .getInheritedWidgetOfExactType<TaskRepositoryScope>();
     assert(scope != null, 'No TaskRepositoryScope above this widget.');
     return scope!.repository;
   }

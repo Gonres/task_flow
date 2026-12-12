@@ -36,6 +36,21 @@ class SupabaseTaskRepository implements TaskRepository {
         .map((List<Map<String, dynamic>> rows) => rows.map(_toStatus).toList());
   }
 
+  @override
+  Future<TaskStatus> createStatus({
+    required String name,
+    required int order,
+  }) async {
+    final Map<String, dynamic> row = await _translateErrors(() {
+      return _client
+          .from('task_statuses')
+          .insert(<String, Object>{'name': name, 'sort_order': order})
+          .select()
+          .single();
+    });
+    return _toStatus(row);
+  }
+
   /// Loads the day once, then reloads it whenever a task, assignee or
   /// occurrence changes anywhere, because a change to a recurring task can
   /// affect any day. Closes the realtime channel when the listener cancels.

@@ -1,10 +1,15 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:task_flow/data/repositories/fake_auth_repository.dart';
 import 'package:task_flow/data/repositories/fake_task_repository.dart';
 import 'package:task_flow/task_flow_app.dart';
+import 'package:task_flow/ui/home/widgets/add_status_button.dart';
+import 'package:task_flow/ui/home/widgets/add_status_dialog.dart';
 import 'package:task_flow/ui/home/widgets/add_task_button.dart';
 import 'package:task_flow/ui/home/widgets/home_screen.dart';
+import 'package:task_flow/ui/home/widgets/status_filter_tile.dart';
+import 'package:task_flow/ui/home/widgets/task_tile.dart';
 import 'package:task_flow/ui/login/widgets/login_form_panel.dart';
 import 'package:task_flow/ui/login/widgets/sign_up_prompt_panel.dart';
 import 'package:task_flow/ui/sign_up/widgets/sign_up_form_panel.dart';
@@ -130,5 +135,49 @@ void main() {
 
     expect(find.text('New task'), findsNothing);
     expect(find.text('Created "Prepare demo"'), findsOneWidget);
+    expect(find.byType(TaskTile), findsOneWidget);
+
+    await tester.tap(find.byType(TaskTile));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(ListTile, 'In Progress'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(TaskTile), findsNothing);
+    await tester.tap(find.text('In Progress'));
+    await tester.pumpAndSettle();
+    expect(find.text('Prepare demo'), findsOneWidget);
+  });
+
+  testWidgets('adding a custom status shows its column', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      TaskFlowApp(
+        authRepository: FakeAuthRepository(delay: Duration.zero),
+        taskRepository: FakeTaskRepository(),
+      ),
+    );
+    await tester.enterText(
+      find.byKey(LoginFormPanel.emailFieldKey),
+      'aisha@taskflow.app',
+    );
+    await tester.enterText(
+      find.byKey(LoginFormPanel.passwordFieldKey),
+      'password123',
+    );
+    await tester.tap(find.byKey(LoginFormPanel.signInButtonKey));
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(find.byKey(AddStatusButton.buttonKey));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(AddStatusButton.buttonKey));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(AddStatusDialog.nameFieldKey), 'Review');
+    await tester.pump();
+    await tester.tap(find.byKey(AddStatusDialog.addButtonKey));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Added "Review"'), findsOneWidget);
+    expect(find.widgetWithText(StatusFilterTile, 'Review'), findsOneWidget);
   });
 }
