@@ -10,11 +10,13 @@ import '../view_model/team_section.dart';
 import '../view_model/team_view_model.dart';
 import 'member_tile.dart';
 import 'project_tile.dart';
+import 'removed_member_tile.dart';
 import 'status_tile.dart';
+import 'team_progress_panel.dart';
 import 'team_section_switch.dart';
 
-/// Team tab for phones (M-06, UC-10): members with their roles, projects and
-/// workflow statuses. Admins can change them; members see them read-only,
+/// Team tab for phones (M-06, UC-10): the team's progress this week, then
+/// members with their roles, projects and workflow statuses. Admins can change them; members see them read-only,
 /// with a note saying who can.
 class TeamSmallPane extends StatelessWidget {
   const new({super.key, required this.viewModel});
@@ -50,6 +52,11 @@ class TeamSmallPane extends StatelessWidget {
           ),
         ],
         const SizedBox(height: 16),
+        TeamProgressPanel(
+          progress: viewModel.weekProgress,
+          label: viewModel.progressLabel,
+        ),
+        const SizedBox(height: 16),
         TeamSectionSwitch(
           section: viewModel.section,
           onChanged: viewModel.selectSection,
@@ -72,8 +79,10 @@ class TeamSmallPane extends StatelessWidget {
     }
   }
 
-  /// Returns one row per member, with a role menu for admins.
+  /// Returns one row per member, with a menu for admins to change roles
+  /// and remove members, followed by the removed members.
   List<Widget> _buildMembers(BuildContext context) {
+    final List<User> removed = viewModel.removedMembers;
     return <Widget>[
       for (final User member in viewModel.members)
         MemberTile(
@@ -81,12 +90,48 @@ class TeamSmallPane extends StatelessWidget {
           member: member,
           isYou: member.id == viewModel.user.id,
           workload: viewModel.workloadLabel(member),
-          canChangeRole: viewModel.isAdmin,
+          canManage: viewModel.isAdmin,
           onRoleChanged: (UserRole role) {
             _report(context, viewModel.changeRole(member, role));
           },
+          onRemove: member.id == viewModel.user.id
+              ? null
+              : () => _removeMember(context, member),
         ),
+      if (removed.isNotEmpty) ...<Widget>[
+        Padding(
+          padding: const EdgeInsets.only(top: 24, bottom: 4),
+          child: Text(
+            'Removed · ${removed.length}',
+            style: Theme.of(context).textTheme.titleSmall,
+          ),
+        ),
+        for (final User member in removed)
+          RemovedMemberTile(
+            key: ValueKey<String>('removed-${member.id}'),
+            member: member,
+            onRestore: viewModel.isAdmin
+                ? () => _report(context, viewModel.restoreMember(member))
+                : null,
+          ),
+      ],
     ];
+  }
+
+  /// Asks before removing [member], because they lose access right away and
+  /// their tasks change hands.
+  Future<void> _removeMember(BuildContext context, User member) async {
+    final bool confirmed = await showConfirmDialog(
+      context,
+      title: 'Remove ${member.name}?',
+      message:
+          'They can no longer sign in or see the team’s tasks. Tasks only '
+          'they were assigned to move to you. You can restore them later.',
+      confirmLabel: 'Remove',
+    );
+    if (confirmed && context.mounted) {
+      await _report(context, viewModel.removeMember(member));
+    }
   }
 
   /// Returns the projects, active first, with a create button for admins.

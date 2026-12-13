@@ -9,6 +9,7 @@ Task _task({
   Priority priority = Priority.medium,
   List<String> assigneeIds = const <String>['user-1'],
   String? projectId = 'p-web',
+  String? typeId = 'bug',
 }) {
   return Task(
     id: 't',
@@ -18,6 +19,7 @@ Task _task({
     estimatedMinutes: 30,
     assigneeIds: assigneeIds,
     projectId: projectId,
+    typeId: typeId,
     startDate: DateTime(2026, 3, 12),
     createdById: 'user-1',
     createdAt: DateTime(2026, 3, 12),
@@ -57,6 +59,14 @@ void main() {
     expect(web.matches(_task()), isTrue);
     expect(web.matches(_task(projectId: 'p-api')), isFalse);
     expect(web.matches(_task(projectId: null)), isFalse);
+  });
+
+  test('the type must be the chosen one', () {
+    const TaskFilter bugs = TaskFilter(typeId: 'bug');
+    expect(bugs.isActive, isTrue);
+    expect(bugs.matches(_task()), isTrue);
+    expect(bugs.matches(_task(typeId: 'feature')), isFalse);
+    expect(bugs.matches(_task(typeId: null)), isFalse);
   });
 
   test('all criteria must match together', () {

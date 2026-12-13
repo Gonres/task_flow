@@ -11,8 +11,7 @@ import '../../../domain/models/task_status.dart';
 import '../../../domain/models/user.dart';
 import '../../../domain/services/date_only.dart';
 import '../../../domain/services/order_for_new_status.dart';
-import '../../core/format/format_long_date.dart';
-import '../../core/format/weekday_names.dart';
+import '../../core/format/month_names.dart';
 import '../../core/run_guarded.dart';
 import '../../task_filter/view_model/task_filter_view_model.dart';
 import 'home_tab.dart';
@@ -76,26 +75,23 @@ class HomeViewModel extends ChangeNotifier {
   /// Why the board couldn't be loaded, or null.
   String? get loadError => _loadError;
 
-  /// "Today" when today is selected, otherwise the selected weekday's name.
-  String get title {
-    if (_selectedDate == _today) {
-      return 'Today';
+  /// Month of the selected day, e.g. "March", with the year only when it
+  /// isn't the current one, e.g. "January 2027". The week strip shows the
+  /// weekday and the day, so the month is all the header adds.
+  String get monthLabel {
+    final String month = monthNames[_selectedDate.month - 1];
+    if (_selectedDate.year == _today.year) {
+      return month;
     }
-    return weekdayNames[_selectedDate.weekday - 1];
+    return '$month ${_selectedDate.year}';
   }
 
-  /// Full date of the selected day, shown above the [title].
-  String get dateLabel => formatLongDate(_selectedDate);
-
-  /// The seven days of the current week, from Monday to Sunday.
+  /// Today and the six days after it. Past days are left out, because the
+  /// end-of-day rule moves unfinished one-time tasks to today, so a past day
+  /// holds only history, which the calendar shows.
   List<DateTime> get week {
-    final int daysSinceMonday = _today.weekday - DateTime.monday;
     return List<DateTime>.generate(7, (int index) {
-      return DateTime(
-        _today.year,
-        _today.month,
-        _today.day - daysSinceMonday + index,
-      );
+      return DateTime(_today.year, _today.month, _today.day + index);
     });
   }
 

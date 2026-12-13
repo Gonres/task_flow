@@ -38,12 +38,30 @@ class SupabaseMemberRepository implements MemberRepository {
     });
   }
 
+  /// Calls the `set_member_active` database function, which also hands a
+  /// removed member's tasks over in the same transaction.
+  @override
+  Future<void> updateMemberActive({
+    required String userId,
+    required bool isActive,
+  }) async {
+    await translateSupabaseErrors(() {
+      return _client.rpc<void>(
+        'set_member_active',
+        params: <String, Object>{'p_user_id': userId, 'p_is_active': isActive},
+      );
+    });
+  }
+
+  /// Parses a profile row. Treats a missing `is_active` as active, so that
+  /// the app still works before the `remove_members` migration is applied.
   static User _toUser(Map<String, dynamic> row) {
     return User(
       id: row['id'] as String,
       email: row['email'] as String,
       name: row['full_name'] as String,
       role: UserRole.values.byName(row['role'] as String),
+      isActive: row['is_active'] as bool? ?? true,
     );
   }
 }

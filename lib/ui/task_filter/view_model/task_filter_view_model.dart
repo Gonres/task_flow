@@ -4,20 +4,24 @@ import 'package:flutter/foundation.dart';
 
 import '../../../data/repositories/member_repository.dart';
 import '../../../data/repositories/project_repository.dart';
+import '../../../data/repositories/task_repository.dart';
 import '../../../domain/models/priority.dart';
 import '../../../domain/models/project.dart';
 import '../../../domain/models/task_filter.dart';
+import '../../../domain/models/task_type.dart';
 import '../../../domain/models/user.dart';
 
-/// Holds the search and filters shared by the board and the calendar
-/// (UC-08), so that switching tabs keeps them. The views listen to it and
-/// show only the tasks that match [filter].
+/// Holds the search and filters shared by the board, the calendar and the
+/// backlog (UC-08), so that switching tabs keeps them. The views listen to
+/// it and show only the tasks that match [filter].
 class TaskFilterViewModel extends ChangeNotifier {
-  /// Starts without any criteria and loads the team and the projects to
-  /// choose from. The project names also label the task cards.
+  /// Starts without any criteria and loads the team, the projects and the
+  /// task types to choose from. Project and type names also label the task
+  /// cards.
   new({
     required MemberRepository memberRepository,
     required ProjectRepository projectRepository,
+    required TaskRepository taskRepository,
     required this.user,
   }) {
     _membersSubscription = memberRepository.streamMembers().listen((
@@ -32,6 +36,12 @@ class TaskFilterViewModel extends ChangeNotifier {
       _projects = projects;
       notifyListeners();
     }, onError: _ignoreError);
+    _typesSubscription = taskRepository.streamTypes().listen((
+      List<TaskType> types,
+    ) {
+      _types = types;
+      notifyListeners();
+    }, onError: _ignoreError);
   }
 
   /// The signed-in user, whom "My tasks" refers to.
@@ -41,22 +51,28 @@ class TaskFilterViewModel extends ChangeNotifier {
   bool _isSearching = false;
   List<User> _members = <User>[];
   List<Project> _projects = <Project>[];
+  List<TaskType> _types = <TaskType>[];
   late StreamSubscription<List<User>> _membersSubscription;
   late StreamSubscription<List<Project>> _projectsSubscription;
+  late StreamSubscription<List<TaskType>> _typesSubscription;
 
   TaskFilter get filter => _filter;
 
   /// Whether the search field is open.
   bool get isSearching => _isSearching;
 
-  /// Team members to filter by, sorted by name.
-  List<User> get members => _members;
+  /// Members still on the team to filter by, sorted by name. Removed
+  /// members are taken off every task, so filtering by them finds nothing.
+  List<User> get members {
+    return _members.where((User member) => member.isActive).toList();
+  }
 
   /// Number of criteria other than the search text, for the badge on the
   /// filter button.
   int get filterCount {
     return (_filter.assigneeId == null ? 0 : 1) +
         (_filter.projectId == null ? 0 : 1) +
+        (_filter.typeId == null ? 0 : 1) +
         _filter.priorities.length;
   }
 
@@ -71,6 +87,20 @@ class TaskFilterViewModel extends ChangeNotifier {
     for (final Project project in _projects) {
       if (project.id == projectId) {
         return project.name;
+      }
+    }
+    return null;
+  }
+
+  /// Task types to filter by, sorted by name.
+  List<TaskType> get typeOptions => _types;
+
+  /// Name of the task type with [typeId], or null when there is none or it
+  /// isn't loaded yet.
+  String? typeName(String? typeId) {
+    for (final TaskType type in _types) {
+      if (type.id == typeId) {
+        return type.name;
       }
     }
     return null;
@@ -114,6 +144,7 @@ class TaskFilterViewModel extends ChangeNotifier {
       query: _filter.query,
       assigneeId: userId,
       projectId: _filter.projectId,
+      typeId: _filter.typeId,
       priorities: _filter.priorities,
     );
     notifyListeners();
@@ -126,6 +157,19 @@ class TaskFilterViewModel extends ChangeNotifier {
       query: _filter.query,
       assigneeId: _filter.assigneeId,
       projectId: projectId,
+      typeId: _filter.typeId,
+      priorities: _filter.priorities,
+    );
+    notifyListeners();
+  }
+
+  /// Shows only tasks of the type with [typeId], or of any type when null.
+  void setType(String? typeId) {
+    _filter = TaskFilter(
+      query: _filter.query,
+      assigneeId: _filter.assigneeId,
+      projectId: _filter.projectId,
+      typeId: typeId,
       priorities: _filter.priorities,
     );
     notifyListeners();
@@ -151,11 +195,13 @@ class TaskFilterViewModel extends ChangeNotifier {
   void dispose() {
     _membersSubscription.cancel();
     _projectsSubscription.cancel();
+    _typesSubscription.cancel();
     super.dispose();
   }
 
-  /// Leaves the choices empty when members or projects can't be loaded. The
-  /// board and calendar report the same connection problem themselves.
+  /// Leaves the choices empty when members, projects or types can't be
+  /// loaded. The task screens report the same connection problem
+  /// themselves.
   static void _ignoreError(Object error) {}
 
   void _update({String? query, Set<Priority>? priorities}) {
@@ -163,6 +209,7 @@ class TaskFilterViewModel extends ChangeNotifier {
       query: query ?? _filter.query,
       assigneeId: _filter.assigneeId,
       projectId: _filter.projectId,
+      typeId: _filter.typeId,
       priorities: priorities ?? _filter.priorities,
     );
     notifyListeners();

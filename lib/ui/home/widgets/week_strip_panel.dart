@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../view_model/home_view_model.dart';
 import 'day_tile.dart';
 
-/// Days of the current week in one row. Tapping a day selects it.
+/// Today and the next six days in one row. Tapping a day selects it.
 class WeekStripPanel extends StatelessWidget {
   const new({super.key, required this.viewModel});
 

@@ -12,6 +12,8 @@ import '../../domain/models/task.dart';
 import '../../domain/models/task_draft.dart';
 import '../../domain/models/task_occurrence.dart';
 import '../../domain/models/task_status.dart';
+import '../../domain/models/task_type.dart';
+import '../../domain/services/schedule_backlog.dart';
 import '../../domain/services/schedule_range.dart';
 import 'repository_exception.dart';
 import 'task_repository.dart';
@@ -41,6 +43,17 @@ class SupabaseTaskRepository implements TaskRepository {
           .map(
             (List<Map<String, dynamic>> rows) => rows.map(_toStatus).toList(),
           ),
+    );
+  }
+
+  @override
+  Stream<List<TaskType>> streamTypes() {
+    return translateSupabaseStreamErrors(
+      _client
+          .from('task_types')
+          .stream(primaryKey: <String>['id'])
+          .order('name', ascending: true)
+          .map((List<Map<String, dynamic>> rows) => rows.map(_toType).toList()),
     );
   }
 
@@ -89,25 +102,21 @@ class SupabaseTaskRepository implements TaskRepository {
     });
   }
 
-  /// Loads the range once, then reloads it whenever a task, assignee or
-  /// occurrence changes anywhere, because a change to a recurring task can
-  /// affect any day. Closes the realtime channel when the listener cancels.
+  /// Reloads the range whenever a task, assignee or occurrence changes
+  /// anywhere, because a change to a recurring task can affect any day.
   @override
   Stream<List<ScheduledTask>> streamScheduledTasksBetween({
     required DateTime first,
     required DateTime last,
-  }) async* {
-    final StreamController<void> changes = StreamController<void>();
-    final RealtimeChannel channel = _subscribeToTaskChanges(changes);
-    try {
-      yield await _fetchScheduledTasks(first, last);
-      await for (final void _ in changes.stream) {
-        yield await _fetchScheduledTasks(first, last);
-      }
-    } finally {
-      await _client.removeChannel(channel);
-      await changes.close();
-    }
+  }) {
+    return _reloadOnTaskChanges(() => _fetchScheduledTasks(first, last));
+  }
+
+  /// Loads all tasks with all their stored occurrences and keeps one day per
+  /// task. Reloads whenever any task, assignee or occurrence changes.
+  @override
+  Stream<List<ScheduledTask>> streamBacklog(DateTime today) {
+    return _reloadOnTaskChanges(() => _fetchBacklog(today));
   }
 
   /// Calls the `create_task` database function, which stores the task, its
@@ -143,6 +152,7 @@ class SupabaseTaskRepository implements TaskRepository {
     required String description,
     required Priority priority,
     required int estimatedMinutes,
+    required String? typeId,
     required String? projectId,
   }) async {
     await translateSupabaseErrors(() {
@@ -153,6 +163,7 @@ class SupabaseTaskRepository implements TaskRepository {
             'description': description,
             'priority': priority.name,
             'estimated_minutes': estimatedMinutes,
+            'type_id': typeId,
             'project_id': projectId,
           })
           .eq('id', taskId)
@@ -310,6 +321,44 @@ class SupabaseTaskRepository implements TaskRepository {
     });
   }
 
+  /// Emits the result of [fetch] once, then again whenever a row of the task
+  /// tables changes. Closes the realtime channel when the listener cancels.
+  Stream<T> _reloadOnTaskChanges<T>(Future<T> Function() fetch) async* {
+    final StreamController<void> changes = StreamController<void>();
+    final RealtimeChannel channel = _subscribeToTaskChanges(changes);
+    try {
+      yield await fetch();
+      await for (final void _ in changes.stream) {
+        yield await fetch();
+      }
+    } finally {
+      await _client.removeChannel(channel);
+      await changes.close();
+    }
+  }
+
+  /// Loads every task with its assignees and stored occurrences and picks
+  /// each task's day for the backlog. A one-time task has one occurrence;
+  /// a recurring one has a row only for days whose status was changed.
+  Future<List<ScheduledTask>> _fetchBacklog(DateTime today) async {
+    final List<Map<String, dynamic>> rows = await translateSupabaseErrors(() {
+      return _client
+          .from('tasks')
+          .select('$_taskColumns, task_occurrences(task_id, date, status_id)');
+    });
+    final List<TaskOccurrence> occurrences = <TaskOccurrence>[
+      for (final Map<String, dynamic> row in rows)
+        for (final dynamic occurrence
+            in row['task_occurrences'] as List<dynamic>)
+          _toOccurrence(occurrence as Map<String, dynamic>),
+    ];
+    return scheduleBacklog(
+      tasks: rows.map(_toTaskWithAssignees),
+      occurrences: occurrences,
+      today: DateTime(today.year, today.month, today.day),
+    );
+  }
+
   /// Opens a realtime channel that adds an event to [changes] whenever a
   /// row of the task tables changes.
   RealtimeChannel _subscribeToTaskChanges(StreamController<void> changes) {
@@ -406,6 +455,14 @@ class SupabaseTaskRepository implements TaskRepository {
       authorId: row['author_id'] as String,
       text: row['text'] as String,
       createdAt: DateTime.parse(row['created_at'] as String).toLocal(),
+    );
+  }
+
+  static TaskType _toType(Map<String, dynamic> row) {
+    return TaskType(
+      id: row['id'] as String,
+      name: row['name'] as String,
+      colorHex: row['color_hex'] as String,
     );
   }
 

@@ -1,8 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:task_flow/data/repositories/fake_member_repository.dart';
 import 'package:task_flow/data/repositories/fake_project_repository.dart';
+import 'package:task_flow/data/repositories/fake_task_repository.dart';
 import 'package:task_flow/domain/models/priority.dart';
 import 'package:task_flow/domain/models/project.dart';
+import 'package:task_flow/domain/models/task_type.dart';
 import 'package:task_flow/domain/models/user.dart';
 import 'package:task_flow/ui/task_filter/view_model/task_filter_view_model.dart';
 
@@ -18,6 +20,7 @@ void main() {
           Project(id: 'p-old', name: 'Old site', isArchived: true),
         ],
       ),
+      taskRepository: FakeTaskRepository(),
       user: const User(id: 'user-1', email: 'a@b.c', name: 'Aisha Khan'),
     );
     await pumpEventQueue();
@@ -47,6 +50,25 @@ void main() {
     expect(viewModel.filter.priorities, <Priority>{Priority.high});
     expect(viewModel.filter.query, 'demo');
     expect(viewModel.filter.assigneeId, 'user-1');
+  });
+
+  test('filters by type, counts it and names it for the cards', () {
+    expect(viewModel.typeOptions.map((TaskType type) => type.name), <String>[
+      'Bug',
+      'Feature',
+      'Operations',
+      'Research',
+    ]);
+
+    viewModel.setType('bug');
+
+    expect(viewModel.filter.typeId, 'bug');
+    expect(viewModel.filterCount, 1);
+    expect(viewModel.typeName('bug'), 'Bug');
+    expect(viewModel.typeName(null), isNull);
+
+    viewModel.clear();
+    expect(viewModel.filter.typeId, isNull);
   });
 
   test('closing the search drops its text but keeps the filters', () {

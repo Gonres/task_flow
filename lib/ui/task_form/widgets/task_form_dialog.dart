@@ -12,6 +12,7 @@ import 'project_standalone_field.dart';
 import 'recurrence_switch.dart';
 import 'start_date_standalone_field.dart';
 import 'task_form_header_panel.dart';
+import 'type_standalone_field.dart';
 
 /// Bottom sheet for recording a new task (UC-01) and its schedule (UC-03),
 /// or for changing [editedTask]. Closes with the stored task after a
@@ -189,6 +190,12 @@ class _TaskFormDialogState extends State<TaskFormDialog> {
           minutes: _viewModel.estimatedMinutes,
           options: TaskFormViewModel.estimateOptions,
           onChanged: _viewModel.selectEstimate,
+        ),
+        const Divider(height: 1),
+        TypeStandaloneField(
+          label: _viewModel.typeLabel,
+          types: _viewModel.typeOptions,
+          onChanged: _viewModel.selectType,
         ),
         const Divider(height: 1),
         ProjectStandaloneField(

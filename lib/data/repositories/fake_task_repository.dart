@@ -10,8 +10,10 @@ import '../../domain/models/task.dart';
 import '../../domain/models/task_draft.dart';
 import '../../domain/models/task_occurrence.dart';
 import '../../domain/models/task_status.dart';
+import '../../domain/models/task_type.dart';
 import '../../domain/services/date_only.dart';
 import '../../domain/services/days_between.dart';
+import '../../domain/services/schedule_backlog.dart';
 import '../../domain/services/schedule_day.dart';
 import '../../domain/services/schedule_range.dart';
 import 'repository_exception.dart';
@@ -38,6 +40,21 @@ class FakeTaskRepository implements TaskRepository {
   @override
   Stream<List<TaskStatus>> streamStatuses() {
     return _watch(() => List<TaskStatus>.unmodifiable(_statuses));
+  }
+
+  /// The types the `create_tasks` migration seeds, so that the fake offers
+  /// the same choices as a new database.
+  static const List<TaskType> defaultTypes = <TaskType>[
+    TaskType(id: 'bug', name: 'Bug', colorHex: '#C9353A'),
+    TaskType(id: 'feature', name: 'Feature', colorHex: '#2B4BEE'),
+    TaskType(id: 'operations', name: 'Operations', colorHex: '#23855A'),
+    TaskType(id: 'research', name: 'Research', colorHex: '#7A5AF8'),
+  ];
+
+  /// Emits [defaultTypes], which the fake never changes.
+  @override
+  Stream<List<TaskType>> streamTypes() {
+    return Stream<List<TaskType>>.value(defaultTypes);
   }
 
   @override
@@ -128,6 +145,17 @@ class FakeTaskRepository implements TaskRepository {
     });
   }
 
+  @override
+  Stream<List<ScheduledTask>> streamBacklog(DateTime today) {
+    return _watch(() {
+      return scheduleBacklog(
+        tasks: _tasks.values,
+        occurrences: _occurrences,
+        today: dateOnly(today),
+      );
+    });
+  }
+
   /// Moves the stored occurrence of a one-time task. Does nothing for
   /// recurring tasks and tasks that aren't on [from].
   @override
@@ -189,6 +217,7 @@ class FakeTaskRepository implements TaskRepository {
     required String description,
     required Priority priority,
     required int estimatedMinutes,
+    required String? typeId,
     required String? projectId,
   }) async {
     await _simulateLatency();
@@ -202,7 +231,7 @@ class FakeTaskRepository implements TaskRepository {
       description: description,
       priority: priority,
       estimatedMinutes: estimatedMinutes,
-      typeId: task.typeId,
+      typeId: typeId,
       projectId: projectId,
       assigneeIds: task.assigneeIds,
       recurrence: task.recurrence,

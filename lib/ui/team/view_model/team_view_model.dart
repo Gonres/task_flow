@@ -6,6 +6,7 @@ import '../../../data/repositories/member_repository.dart';
 import '../../../data/repositories/project_repository.dart';
 import '../../../data/repositories/repository_exception.dart';
 import '../../../data/repositories/task_repository.dart';
+import '../../../domain/models/progress.dart';
 import '../../../domain/models/project.dart';
 import '../../../domain/models/scheduled_task.dart';
 import '../../../domain/models/task_status.dart';
@@ -13,27 +14,29 @@ import '../../../domain/models/user.dart';
 import '../../../domain/models/user_role.dart';
 import '../../../domain/models/workload.dart';
 import '../../../domain/services/date_only.dart';
+import '../../../domain/services/progress_of.dart';
 import '../../../domain/services/workload_by_member.dart';
 import '../../core/format/format_minutes.dart';
 import '../../core/run_guarded.dart';
 import 'team_section.dart';
 
-/// Holds the team tab's state (UC-10): members with their roles and
-/// workload for the coming week, projects and workflow statuses. Everyone can see them; only admins can change
-/// them. The database enforces that too, so the checks here only keep the
+/// Holds the team tab's state (UC-10): the team's progress this week,
+/// members with their roles and workload for the coming week, removed
+/// members, projects and workflow statuses. Everyone can see them; only
+/// admins can change them. The database enforces that too, so the checks here only keep the
 /// screen honest.
 class TeamViewModel extends ChangeNotifier {
   /// Starts on the members section and listens to all three lists and to
-  /// the tasks of the seven days from [today], which defaults to the current
-  /// date and can be fixed in tests.
+  /// the tasks from Monday of this week to six days after [today], which
+  /// covers both this week's progress and the coming week's workload.
+  /// [today] defaults to the current date and can be fixed in tests.
   new({
     required this._memberRepository,
     required this._projectRepository,
     required this._taskRepository,
     required this.user,
     DateTime? today,
-  }) {
-    final DateTime first = dateOnly(today ?? DateTime.now());
+  }) : _today = dateOnly(today ?? DateTime.now()) {
     _subscriptions.addAll(<StreamSubscription<Object>>[
       _memberRepository.streamMembers().listen((List<User> members) {
         _members = members;
@@ -49,8 +52,8 @@ class TeamViewModel extends ChangeNotifier {
       }, onError: _onLoadError),
       _taskRepository
           .streamScheduledTasksBetween(
-            first: first,
-            last: DateTime(first.year, first.month, first.day + 6),
+            first: _monday,
+            last: DateTime(_today.year, _today.month, _today.day + 6),
           )
           .listen((List<ScheduledTask> week) {
             _week = week;
@@ -68,6 +71,8 @@ class TeamViewModel extends ChangeNotifier {
   /// The signed-in user.
   final User user;
 
+  final DateTime _today;
+
   final List<StreamSubscription<Object>> _subscriptions =
       <StreamSubscription<Object>>[];
   TeamSection _section = TeamSection.members;
@@ -81,7 +86,17 @@ class TeamViewModel extends ChangeNotifier {
 
   /// Why part of the team couldn't be loaded, or null.
   String? get loadError => _loadError;
-  List<User> get members => _members;
+
+  /// Members still on the team.
+  List<User> get members {
+    return _members.where((User member) => member.isActive).toList();
+  }
+
+  /// Members an admin removed, who can be restored.
+  List<User> get removedMembers {
+    return _members.where((User member) => !member.isActive).toList();
+  }
+
   List<TaskStatus> get statuses => _statuses;
 
   /// Projects with the active ones first, each group sorted by name.
@@ -94,11 +109,35 @@ class TeamViewModel extends ChangeNotifier {
 
   /// Unfinished work of [member] in the coming seven days.
   Workload workloadOf(User member) {
-    final Set<String> doneIds = <String>{
-      for (final TaskStatus status in _statuses)
-        if (status.isDone) status.id,
-    };
-    return workloadByMember(_week, doneIds)[member.id] ?? const Workload();
+    final Iterable<ScheduledTask> coming = _week.where((ScheduledTask s) {
+      return !s.occurrence.date.isBefore(_today);
+    });
+    return workloadByMember(coming, _doneStatusIds)[member.id] ??
+        const Workload();
+  }
+
+  /// Tasks of this week, Monday to Sunday, and how many are finished, for
+  /// an overview of the team's progress.
+  Progress get weekProgress {
+    final DateTime nextMonday = DateTime(
+      _monday.year,
+      _monday.month,
+      _monday.day + 7,
+    );
+    final Iterable<ScheduledTask> thisWeek = _week.where((ScheduledTask s) {
+      return s.occurrence.date.isBefore(nextMonday);
+    });
+    return progressOf(thisWeek, _doneStatusIds);
+  }
+
+  /// This week's progress in words, such as "14 of 18 tasks done this week".
+  String get progressLabel {
+    final Progress progress = weekProgress;
+    if (progress.total == 0) {
+      return 'No tasks this week';
+    }
+    final String tasks = progress.total == 1 ? 'task' : 'tasks';
+    return '${progress.done} of ${progress.total} $tasks done this week';
   }
 
   /// The workload of [member] in words, such as "3 open tasks · 4h 30m
@@ -138,6 +177,38 @@ class TeamViewModel extends ChangeNotifier {
     }
     return runGuarded(() {
       return _memberRepository.updateRole(userId: member.id, role: role);
+    });
+  }
+
+  /// Removes [member] from the team. Their tasks without other assignees
+  /// move to the signed-in admin. Returns the error to show, or null on
+  /// success.
+  Future<String?> removeMember(User member) async {
+    if (!isAdmin) {
+      return _adminsOnly;
+    }
+    if (member.id == user.id) {
+      return 'You can’t remove yourself from the team.';
+    }
+    return runGuarded(() {
+      return _memberRepository.updateMemberActive(
+        userId: member.id,
+        isActive: false,
+      );
+    });
+  }
+
+  /// Brings the removed [member] back onto the team. Returns the error to
+  /// show, or null on success.
+  Future<String?> restoreMember(User member) async {
+    if (!isAdmin) {
+      return _adminsOnly;
+    }
+    return runGuarded(() {
+      return _memberRepository.updateMemberActive(
+        userId: member.id,
+        isActive: true,
+      );
     });
   }
 
@@ -220,6 +291,19 @@ class TeamViewModel extends ChangeNotifier {
       subscription.cancel();
     }
     super.dispose();
+  }
+
+  /// Monday of the week with today.
+  DateTime get _monday {
+    return DateTime(_today.year, _today.month, _today.day - _today.weekday + 1);
+  }
+
+  /// Ids of the statuses that count as finished.
+  Set<String> get _doneStatusIds {
+    return <String>{
+      for (final TaskStatus status in _statuses)
+        if (status.isDone) status.id,
+    };
   }
 
   /// Shows the message of a `RepositoryException`, or a generic one for

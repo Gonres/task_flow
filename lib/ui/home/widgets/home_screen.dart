@@ -2,6 +2,8 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../domain/models/user.dart';
+import '../../backlog/view_model/backlog_view_model.dart';
+import '../../backlog/widgets/backlog_small_pane.dart';
 import '../../calendar/view_model/calendar_view_model.dart';
 import '../../calendar/widgets/calendar_small_pane.dart';
 import '../../core/widgets/repository_scope.dart';
@@ -12,11 +14,11 @@ import '../../team/widgets/team_small_pane.dart';
 import '../view_model/home_tab.dart';
 import '../view_model/home_view_model.dart';
 import 'add_task_button.dart';
-import 'coming_soon_placeholder.dart';
 import 'home_navigation_panel.dart';
 import 'home_small_pane.dart';
 
-/// Screen shown after sign-in: today's board, the calendar and the team,
+/// Screen shown after sign-in: today's board, the calendar, the backlog and
+/// the team,
 /// with the bottom navigation between them. Owns their view models, so that
 /// the state is dropped when the user leaves the screen.
 class HomeScreen extends StatefulWidget {
@@ -28,12 +30,13 @@ class HomeScreen extends StatefulWidget {
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
-/// Creates the board's view model when the screen opens and the calendar's
-/// and team's the first time their tab is shown, and disposes all on close.
+/// Creates the board's view model when the screen opens and the other tabs'
+/// the first time they are shown, and disposes all on close.
 class _HomeScreenState extends State<HomeScreen> {
   late final TaskFilterViewModel _filterViewModel = TaskFilterViewModel(
     memberRepository: RepositoryScope.membersOf(context),
     projectRepository: RepositoryScope.projectsOf(context),
+    taskRepository: RepositoryScope.tasksOf(context),
     user: widget.user,
   );
   late final HomeViewModel _viewModel = HomeViewModel(
@@ -48,6 +51,18 @@ class _HomeScreenState extends State<HomeScreen> {
   /// load once somebody opens the calendar.
   CalendarViewModel get _calendar {
     return _calendarViewModel ??= CalendarViewModel(
+      taskRepository: RepositoryScope.tasksOf(context),
+      filterViewModel: _filterViewModel,
+      user: widget.user,
+    );
+  }
+
+  BacklogViewModel? _backlogViewModel;
+
+  /// The backlog's view model, created on first use so that all tasks only
+  /// load once somebody opens the backlog.
+  BacklogViewModel get _backlog {
+    return _backlogViewModel ??= BacklogViewModel(
       taskRepository: RepositoryScope.tasksOf(context),
       filterViewModel: _filterViewModel,
       user: widget.user,
@@ -70,6 +85,7 @@ class _HomeScreenState extends State<HomeScreen> {
   void dispose() {
     _viewModel.dispose();
     _calendarViewModel?.dispose();
+    _backlogViewModel?.dispose();
     _teamViewModel?.dispose();
     _filterViewModel.dispose();
     super.dispose();
@@ -87,14 +103,14 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  /// Returns the scaffold with the body of the selected tab. The today and
-  /// calendar tabs also get the button to add tasks.
+  /// Returns the scaffold with the body of the selected tab. Every tab but
+  /// the team gets the button to add tasks.
   Widget _buildScaffold(BuildContext context, Widget? child) {
     final HomeTab tab = _viewModel.selectedTab;
 
     return Scaffold(
       body: SafeArea(bottom: false, child: _buildTab(tab)),
-      floatingActionButton: tab == HomeTab.today || tab == HomeTab.calendar
+      floatingActionButton: tab != HomeTab.team
           ? AddTaskButton(onPressed: () => _openNewTask(context, tab))
           : null,
       bottomNavigationBar: HomeNavigationPanel(
@@ -104,7 +120,7 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  /// Returns the body of [tab]; sections without content yet say so.
+  /// Returns the body of [tab].
   Widget _buildTab(HomeTab tab) {
     switch (tab) {
       case HomeTab.today:
@@ -124,18 +140,26 @@ class _HomeScreenState extends State<HomeScreen> {
           },
         );
       case HomeTab.backlog:
-        return ComingSoonPlaceholder(section: tab.label);
+        return ListenableBuilder(
+          listenable: _backlog,
+          builder: (BuildContext context, Widget? child) {
+            return BacklogSmallPane(viewModel: _backlog);
+          },
+        );
     }
   }
 
-  /// Opens the new task form, starting on the day selected in [tab].
+  /// Opens the new task form, starting on the day selected in [tab], or on
+  /// today from the backlog, which has no selected day.
   void _openNewTask(BuildContext context, HomeTab tab) {
     showNewTaskDialog(
       context,
       user: widget.user,
-      initialDate: tab == HomeTab.calendar
-          ? _calendar.selectedDate
-          : _viewModel.selectedDate,
+      initialDate: switch (tab) {
+        HomeTab.calendar => _calendar.selectedDate,
+        HomeTab.backlog => _viewModel.today,
+        HomeTab.today || HomeTab.team => _viewModel.selectedDate,
+      },
     );
   }
 }

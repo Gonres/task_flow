@@ -59,7 +59,7 @@ Future<_Repositories> _createRepositories() async {
   );
   return (
     auth: SupabaseAuthRepository(
-      auth: supabase.client.auth,
+      client: supabase.client,
       redirectUrl: authRedirectUrl,
     ),
     tasks: SupabaseTaskRepository(client: supabase.client),

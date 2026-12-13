@@ -72,6 +72,7 @@ TaskFilterViewModel _filter() {
   return TaskFilterViewModel(
     memberRepository: FakeMemberRepository(),
     projectRepository: FakeProjectRepository(),
+    taskRepository: FakeTaskRepository(),
     user: const User(id: 'user-1', email: 'a@b.c', name: 'Aisha'),
   );
 }
@@ -94,8 +95,7 @@ void main() {
 
   test('starts on today with to-do filter and today tab', () async {
     expect(viewModel.selectedDate, _today);
-    expect(viewModel.title, 'Today');
-    expect(viewModel.dateLabel, 'Thursday, 12 March');
+    expect(viewModel.monthLabel, 'March');
     expect(viewModel.selectedStatusId, 'to-do');
     expect(viewModel.selectedTab, HomeTab.today);
 
@@ -112,13 +112,23 @@ void main() {
     ]);
   });
 
-  test('week runs from Monday to Sunday of the current week', () {
-    expect(viewModel.week.first, DateTime(2026, 3, 9));
-    expect(viewModel.week.last, DateTime(2026, 3, 15));
+  test('the strip runs from today over the next six days', () {
+    expect(viewModel.week.first, _today);
+    expect(viewModel.week.last, DateTime(2026, 3, 18));
     expect(viewModel.week, hasLength(7));
   });
 
-  test('selecting another day shows its weekday and its tasks', () async {
+  test('month follows the selected day', () {
+    viewModel.selectDate(DateTime(2026, 4, 2));
+    expect(viewModel.monthLabel, 'April');
+  });
+
+  test('month shows the year only outside the current year', () {
+    viewModel.selectDate(DateTime(2027, 1, 4));
+    expect(viewModel.monthLabel, 'January 2027');
+  });
+
+  test('selecting another day shows its tasks', () async {
     await repository.createTask(_draft('Today task'));
     await repository.createTask(
       _draft('Friday task', startDate: DateTime(2026, 3, 13)),
@@ -128,8 +138,6 @@ void main() {
     await pumpEventQueue();
 
     expect(viewModel.selectedDate, DateTime(2026, 3, 13));
-    expect(viewModel.title, 'Friday');
-    expect(viewModel.dateLabel, 'Friday, 13 March');
     expect(_titles(viewModel.visibleTasks), <String>['Friday task']);
   });
 

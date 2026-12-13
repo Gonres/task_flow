@@ -8,7 +8,7 @@ import '../../core/theme/priority_color.dart';
 import '../../core/widgets/form_row_tile.dart';
 
 /// Rows with the task's status on the shown day, priority, schedule,
-/// estimate, project and assignees. Status and assignees can be changed by
+/// estimate, type, project and assignees. Status and assignees can be changed by
 /// tapping when their callbacks are given.
 class TaskPropertiesPanel extends StatelessWidget {
   const new({
@@ -16,6 +16,7 @@ class TaskPropertiesPanel extends StatelessWidget {
     required this.task,
     required this.status,
     required this.scheduleLabel,
+    required this.typeName,
     required this.projectName,
     required this.assigneeNames,
     required this.onStatusTap,
@@ -30,6 +31,9 @@ class TaskPropertiesPanel extends StatelessWidget {
   /// Status on the shown day, or null while statuses are loading.
   final TaskStatus? status;
   final String scheduleLabel;
+
+  /// Name of the task's type, or "None".
+  final String typeName;
 
   /// Name of the task's project, or "None".
   final String projectName;
@@ -71,6 +75,7 @@ class TaskPropertiesPanel extends StatelessWidget {
           label: 'Estimate',
           value: formatMinutes(task.estimatedMinutes),
         ),
+        FormRowTile(icon: Icons.sell_outlined, label: 'Type', value: typeName),
         FormRowTile(
           icon: Icons.folder_outlined,
           label: 'Project',

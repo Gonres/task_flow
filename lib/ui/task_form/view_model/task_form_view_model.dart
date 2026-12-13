@@ -10,6 +10,7 @@ import '../../../domain/models/project.dart';
 import '../../../domain/models/recurrence_frequency.dart';
 import '../../../domain/models/task.dart';
 import '../../../domain/models/task_draft.dart';
+import '../../../domain/models/task_type.dart';
 import '../../../domain/models/user.dart';
 import '../../../domain/services/date_only.dart';
 import '../../core/format/format_long_date.dart';
@@ -23,8 +24,8 @@ import '../../core/format/weekday_names.dart';
 /// calendar and changing a recurring pattern would rewrite its history.
 class TaskFormViewModel extends ChangeNotifier {
   /// Starts a medium-priority, one-time task of 30 minutes on [startDate]
-  /// without a project, or with the fields of [editedTask], and loads the
-  /// projects to choose from. [today] defaults to the current date and can
+  /// without a type or project, or with the fields of [editedTask], and
+  /// loads the types and projects to choose from. [today] defaults to the current date and can
   /// be fixed in tests.
   new({
     required this._taskRepository,
@@ -43,14 +44,21 @@ class TaskFormViewModel extends ChangeNotifier {
       _isRecurring = task.isRecurring;
       _frequency = task.recurrence ?? RecurrenceFrequency.daily;
       _estimatedMinutes = task.estimatedMinutes;
+      _typeId = task.typeId;
       _projectId = task.projectId;
     }
+    _typeSubscription = _taskRepository.streamTypes().listen((
+      List<TaskType> types,
+    ) {
+      _types = types;
+      notifyListeners();
+    }, onError: _ignoreChoiceError);
     _projectSubscription = projectRepository.streamProjects().listen((
       List<Project> projects,
     ) {
       _projects = projects;
       notifyListeners();
-    }, onError: _ignoreProjectError);
+    }, onError: _ignoreChoiceError);
   }
 
   /// Estimates offered in the form, in minutes.
@@ -83,6 +91,9 @@ class TaskFormViewModel extends ChangeNotifier {
   RecurrenceFrequency _frequency = RecurrenceFrequency.daily;
   DateTime _startDate;
   int _estimatedMinutes = 30;
+  String? _typeId;
+  List<TaskType> _types = <TaskType>[];
+  late StreamSubscription<List<TaskType>> _typeSubscription;
   String? _projectId;
   List<Project> _projects = <Project>[];
   late StreamSubscription<List<Project>> _projectSubscription;
@@ -104,6 +115,19 @@ class TaskFormViewModel extends ChangeNotifier {
   RecurrenceFrequency get frequency => _frequency;
   DateTime get startDate => _startDate;
   int get estimatedMinutes => _estimatedMinutes;
+
+  /// Types a task can have, sorted by name.
+  List<TaskType> get typeOptions => _types;
+
+  /// Name of the chosen type, or "None" while no type is chosen.
+  String get typeLabel {
+    for (final TaskType type in _types) {
+      if (type.id == _typeId) {
+        return type.name;
+      }
+    }
+    return 'None';
+  }
 
   /// Projects a task can belong to: the active ones, because archived
   /// projects are finished, plus the edited task's own project.
@@ -216,6 +240,12 @@ class TaskFormViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Gives the task the type with [typeId], or none when null.
+  void selectType(String? typeId) {
+    _typeId = typeId;
+    notifyListeners();
+  }
+
   /// Puts the task in the project with [projectId], or in none when null.
   void selectProject(String? projectId) {
     _projectId = projectId;
@@ -270,6 +300,7 @@ class TaskFormViewModel extends ChangeNotifier {
       description: _description,
       priority: _priority,
       estimatedMinutes: _estimatedMinutes,
+      typeId: _typeId,
       projectId: _projectId,
     );
     return Task(
@@ -278,7 +309,7 @@ class TaskFormViewModel extends ChangeNotifier {
       description: _description,
       priority: _priority,
       estimatedMinutes: _estimatedMinutes,
-      typeId: task.typeId,
+      typeId: _typeId,
       projectId: _projectId,
       assigneeIds: task.assigneeIds,
       recurrence: task.recurrence,
@@ -295,6 +326,7 @@ class TaskFormViewModel extends ChangeNotifier {
       description: _description,
       priority: _priority,
       estimatedMinutes: _estimatedMinutes,
+      typeId: _typeId,
       projectId: _projectId,
       assigneeIds: <String>[user.id],
       recurrence: _isRecurring ? _frequency : null,
@@ -302,12 +334,13 @@ class TaskFormViewModel extends ChangeNotifier {
     );
   }
 
-  /// Offers no projects when they can't be loaded; a task without a project
-  /// can still be saved, and saving reports any connection problem.
-  static void _ignoreProjectError(Object error) {}
+  /// Offers no types or projects when they can't be loaded; a task without
+  /// them can still be saved, and saving reports any connection problem.
+  static void _ignoreChoiceError(Object error) {}
 
   @override
   void dispose() {
+    _typeSubscription.cancel();
     _projectSubscription.cancel();
     super.dispose();
   }

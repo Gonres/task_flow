@@ -33,6 +33,7 @@ TaskFilterViewModel _filter() {
   return TaskFilterViewModel(
     memberRepository: FakeMemberRepository(),
     projectRepository: FakeProjectRepository(),
+    taskRepository: FakeTaskRepository(),
     user: const User(id: 'user-1', email: 'a@b.c', name: 'Aisha'),
   );
 }

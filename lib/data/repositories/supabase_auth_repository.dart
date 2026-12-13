@@ -8,9 +8,11 @@ import 'auth_repository.dart';
 /// Signs in through Supabase Auth. Translates Supabase errors into
 /// `AuthException`s with messages that are safe to show to the user.
 class SupabaseAuthRepository implements AuthRepository {
-  new({required this._auth, required this._redirectUrl});
+  new({required this._client, required this._redirectUrl});
 
-  final GoTrueClient _auth;
+  final SupabaseClient _client;
+
+  GoTrueClient get _auth => _client.auth;
 
   /// Deep link that the email confirmation link returns to.
   final String _redirectUrl;
@@ -32,11 +34,34 @@ class SupabaseAuthRepository implements AuthRepository {
       if (session == null) {
         throw const AuthException('Sign-in failed. Please try again.');
       }
+      await _refuseRemovedMember(session.user.id);
       return _toUser(session);
     } on AuthApiException catch (exception) {
       throw AuthException(_messageForCode(exception.code, exception.message));
     } on AuthRetryableFetchException {
       throw const AuthException(_offlineMessage);
+    }
+  }
+
+  /// Signs out again and throws an `AuthException` when an admin removed the
+  /// member with [userId] from the team, because the database no longer
+  /// shows them any team data. Lets sign-in through when the profile can't
+  /// be read, such as before the `remove_members` migration; the database
+  /// still guards the data.
+  Future<void> _refuseRemovedMember(String userId) async {
+    Map<String, dynamic>? profile;
+    try {
+      profile = await _client
+          .from('profiles')
+          .select('is_active')
+          .eq('id', userId)
+          .maybeSingle();
+    } on PostgrestException {
+      return;
+    }
+    if (profile?['is_active'] == false) {
+      await _auth.signOut();
+      throw const AuthException(_removedMessage);
     }
   }
 
@@ -79,6 +104,9 @@ class SupabaseAuthRepository implements AuthRepository {
     }
     return null;
   }
+
+  static const String _removedMessage =
+      'This account was removed from the team. Ask an admin to restore it.';
 
   static const String _offlineMessage =
       "Can't reach the server. Check your connection and try again.";

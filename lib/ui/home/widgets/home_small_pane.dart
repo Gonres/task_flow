@@ -7,7 +7,7 @@ import 'task_list.dart';
 import 'today_header_panel.dart';
 import 'week_strip_panel.dart';
 
-/// Today tab for phones: the header with the selected date, the week strip
+/// Today tab for phones: the header with the month, the week strip
 /// and the status filters on the surface, and the tasks below them on a
 /// slightly darker background.
 class HomeSmallPane extends StatelessWidget {
@@ -26,16 +26,16 @@ class HomeSmallPane extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(24, 16, 24, 0),
           child: TodayHeaderPanel(viewModel: viewModel),
         ),
-        Padding(
+        TaskFilterBarPanel(
+          viewModel: viewModel.filterViewModel,
           padding: const EdgeInsets.fromLTRB(24, 16, 24, 0),
-          child: TaskFilterBarPanel(viewModel: viewModel.filterViewModel),
         ),
-        const SizedBox(height: 24),
+        const SizedBox(height: 12),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: WeekStripPanel(viewModel: viewModel),
         ),
-        const SizedBox(height: 24),
+        const SizedBox(height: 16),
         StatusFilterList(viewModel: viewModel),
         const SizedBox(height: 16),
         const Divider(height: 1),

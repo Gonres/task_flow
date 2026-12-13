@@ -1,14 +1,14 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/widgets/user_avatar_icon.dart';
 import '../../task_filter/view_model/task_filter_view_model.dart';
 import '../../task_filter/widgets/filter_button.dart';
 import '../../task_filter/widgets/search_button.dart';
 import '../../task_filter/widgets/show_task_filter_dialog.dart';
 import '../view_model/home_view_model.dart';
 
-/// Header of the today tab: the selected date and title on the left, search,
-/// filters and the user's avatar on the right.
+/// One-line header of the today tab: the month on the left, search and
+/// filters on the right. The day strip below shows the selected day, so the
+/// header doesn't repeat it.
 class TodayHeaderPanel extends StatelessWidget {
   const new({super.key, required this.viewModel});
 
@@ -22,18 +22,13 @@ class TodayHeaderPanel extends StatelessWidget {
     return Row(
       children: <Widget>[
         Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              Text(
-                viewModel.dateLabel,
-                style: theme.textTheme.bodyLarge?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              ),
-              const SizedBox(height: 4),
-              Text(viewModel.title, style: theme.textTheme.headlineLarge),
-            ],
+          child: Text(
+            viewModel.monthLabel,
+            style: theme.textTheme.titleLarge?.copyWith(
+              fontWeight: FontWeight.w700,
+            ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
           ),
         ),
         SearchButton(onPressed: filter.openSearch),
@@ -42,8 +37,6 @@ class TodayHeaderPanel extends StatelessWidget {
           count: filter.filterCount,
           onPressed: () => showTaskFilterDialog(context, filter),
         ),
-        const SizedBox(width: 8),
-        UserAvatarIcon(name: viewModel.user.name),
       ],
     );
   }

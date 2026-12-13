@@ -81,6 +81,7 @@ class CalendarTaskList extends StatelessWidget {
             projectName: viewModel.filterViewModel.projectName(
               scheduled.task.projectId,
             ),
+            typeName: viewModel.filterViewModel.typeName(scheduled.task.typeId),
             onTap: () => openTaskDetailScreen(
               context,
               scheduled: scheduled,

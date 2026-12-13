@@ -35,23 +35,23 @@ class DayTile extends StatelessWidget {
         borderRadius: _radius,
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 12),
+          padding: const EdgeInsets.symmetric(vertical: 8),
           child: Column(
             children: <Widget>[
               Text(
                 weekdayNames[date.weekday - 1].substring(0, 3),
-                style: theme.textTheme.bodyLarge?.copyWith(
+                style: theme.textTheme.labelMedium?.copyWith(
                   color: isSelected
                       ? theme.colorScheme.onPrimary.withValues(alpha: 0.85)
                       : theme.colorScheme.onSurfaceVariant,
                 ),
               ),
-              const SizedBox(height: 4),
+              const SizedBox(height: 2),
               Text(
                 '${date.day}',
-                style: theme.textTheme.titleLarge?.copyWith(
+                style: theme.textTheme.titleMedium?.copyWith(
                   color: numberColor,
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
             ],

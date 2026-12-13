@@ -5,15 +5,16 @@ import '../../../domain/models/user_role.dart';
 import '../../core/widgets/user_avatar_icon.dart';
 
 /// One team member with their workload and role. Admins get a menu on the
-/// role to change it; everyone else just sees it.
+/// role to change it or to remove the member; everyone else just sees it.
 class MemberTile extends StatelessWidget {
   const new({
     super.key,
     required this.member,
     required this.isYou,
     required this.workload,
-    required this.canChangeRole,
+    required this.canManage,
     required this.onRoleChanged,
+    this.onRemove,
   });
 
   final User member;
@@ -23,8 +24,14 @@ class MemberTile extends StatelessWidget {
 
   /// The member's open work in words, such as "3 open tasks · 4h".
   final String workload;
-  final bool canChangeRole;
+
+  /// Whether the menu with role changes and removal is offered.
+  final bool canManage;
   final ValueChanged<UserRole> onRoleChanged;
+
+  /// Removes the member, or null when they can't be removed, such as the
+  /// signed-in admin.
+  final VoidCallback? onRemove;
 
   @override
   Widget build(BuildContext context) {
@@ -43,20 +50,11 @@ class MemberTile extends StatelessWidget {
       leading: UserAvatarIcon(name: member.name, radius: 20),
       title: Text(isYou ? '${member.name} (you)' : member.name),
       subtitle: Text(workload),
-      trailing: canChangeRole
-          ? PopupMenuButton<UserRole>(
-              tooltip: 'Change role of ${member.name}',
-              initialValue: member.role,
-              onSelected: onRoleChanged,
-              itemBuilder: (BuildContext context) {
-                return <PopupMenuEntry<UserRole>>[
-                  for (final UserRole role in UserRole.values)
-                    PopupMenuItem<UserRole>(
-                      value: role,
-                      child: Text(role.label),
-                    ),
-                ];
-              },
+      trailing: canManage
+          ? PopupMenuButton<_MemberAction>(
+              tooltip: 'Manage ${member.name}',
+              onSelected: _onSelected,
+              itemBuilder: _buildItems,
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: <Widget>[
@@ -68,4 +66,39 @@ class MemberTile extends StatelessWidget {
           : roleText,
     );
   }
+
+  /// Returns a check-marked entry per role and, when allowed, the removal.
+  List<PopupMenuEntry<_MemberAction>> _buildItems(BuildContext context) {
+    return <PopupMenuEntry<_MemberAction>>[
+      for (final UserRole role in UserRole.values)
+        CheckedPopupMenuItem<_MemberAction>(
+          value: _MemberAction(role),
+          checked: member.role == role,
+          child: Text(role.label),
+        ),
+      if (onRemove != null) ...<PopupMenuEntry<_MemberAction>>[
+        const PopupMenuDivider(),
+        PopupMenuItem<_MemberAction>(
+          value: const _MemberAction(null),
+          child: Text(
+            'Remove from team',
+            style: TextStyle(color: Theme.of(context).colorScheme.error),
+          ),
+        ),
+      ],
+    ];
+  }
+
+  void _onSelected(_MemberAction action) {
+    final UserRole? role = action.role;
+    if (role == null) {
+      onRemove?.call();
+    } else if (role != member.role) {
+      onRoleChanged(role);
+    }
+  }
 }
+
+/// Menu value: the role to give, or null to remove the member. Wrapped,
+/// because a popup menu treats a null value as "nothing chosen".
+class const _MemberAction(final UserRole? role);

@@ -191,4 +191,89 @@ void main() {
     );
     viewModel.dispose();
   });
+
+  test('admins remove and restore members, but not themselves', () async {
+    final TeamViewModel admin = await _open(userId: 'user-1');
+    final User elena = admin.members[1];
+
+    expect(
+      await admin.removeMember(admin.members.first),
+      'You can’t remove yourself from the team.',
+    );
+    expect(await admin.removeMember(elena), isNull);
+    await pumpEventQueue();
+
+    expect(admin.members.map((User m) => m.name), <String>[
+      'Aisha Khan',
+      'Marco Rossi',
+    ]);
+    expect(admin.removedMembers.single.name, 'Elena Petrou');
+
+    expect(await admin.restoreMember(admin.removedMembers.single), isNull);
+    await pumpEventQueue();
+    expect(admin.members, hasLength(3));
+    expect(admin.removedMembers, isEmpty);
+    admin.dispose();
+  });
+
+  test('members can’t remove anyone', () async {
+    final TeamViewModel member = await _open(userId: 'user-2');
+
+    expect(
+      await member.removeMember(member.members.last),
+      'Only admins can change this.',
+    );
+    member.dispose();
+  });
+
+  test('counts this week’s progress from Monday to Sunday', () async {
+    final FakeTaskRepository tasks = FakeTaskRepository();
+    // Thursday; the week runs from Monday 9 to Sunday 15 March.
+    final DateTime today = DateTime(2026, 3, 12);
+    for (final int day in <int>[10, 11, 12, 15, 16]) {
+      await tasks.createTask(
+        TaskDraft(
+          title: 'Task on $day',
+          priority: Priority.low,
+          estimatedMinutes: 30,
+          assigneeIds: const <String>['user-2'],
+          startDate: DateTime(2026, 3, day),
+        ),
+      );
+    }
+    final ScheduledTask tuesday =
+        (await tasks.streamScheduledTasks(DateTime(2026, 3, 10)).first).single;
+    await tasks.updateOccurrenceStatus(
+      taskId: tuesday.task.id,
+      date: DateTime(2026, 3, 10),
+      statusId: 'completed',
+    );
+    final TeamViewModel viewModel = TeamViewModel(
+      memberRepository: FakeMemberRepository(),
+      projectRepository: FakeProjectRepository(),
+      taskRepository: tasks,
+      user: const User(id: 'user-1', email: 'a@b.c', name: 'Aisha'),
+      today: today,
+    );
+    await pumpEventQueue();
+
+    expect(viewModel.weekProgress.done, 1);
+    expect(viewModel.weekProgress.total, 4);
+    expect(viewModel.progressLabel, '1 of 4 tasks done this week');
+    // Workload looks ahead from today, so Tuesday and Wednesday are left
+    // out and next Monday counts.
+    expect(
+      viewModel.workloadLabel(viewModel.members[1]),
+      '3 open tasks · 1h 30m this week',
+    );
+    viewModel.dispose();
+  });
+
+  test('says when the week has no tasks', () async {
+    final TeamViewModel viewModel = await _open(userId: 'user-1');
+
+    expect(viewModel.progressLabel, 'No tasks this week');
+    expect(viewModel.weekProgress.fraction, 0);
+    viewModel.dispose();
+  });
 }

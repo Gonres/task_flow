@@ -14,6 +14,7 @@ import '../../../domain/models/scheduled_task.dart';
 import '../../../domain/models/subtask.dart';
 import '../../../domain/models/task.dart';
 import '../../../domain/models/task_status.dart';
+import '../../../domain/models/task_type.dart';
 import '../../../domain/models/user.dart';
 import '../../../domain/services/date_only.dart';
 import '../../../domain/services/task_permissions.dart';
@@ -60,6 +61,7 @@ class TaskDetailViewModel extends ChangeNotifier {
         _onProjects,
         onError: _ignoreNameError,
       ),
+      _taskRepository.streamTypes().listen(_onTypes, onError: _ignoreNameError),
     ]);
   }
 
@@ -88,6 +90,7 @@ class TaskDetailViewModel extends ChangeNotifier {
   List<Comment> _comments = <Comment>[];
   Map<String, User> _membersById = <String, User>{};
   List<Project> _projects = <Project>[];
+  List<TaskType> _types = <TaskType>[];
 
   /// The task, or null while loading or after it was deleted.
   Task? get task => _scheduled?.task;
@@ -106,9 +109,10 @@ class TaskDetailViewModel extends ChangeNotifier {
   List<Subtask> get subtasks => _subtasks;
   List<Comment> get comments => _comments;
 
-  /// All team members sorted by name, for the assignee picker.
+  /// Members still on the team, sorted by name, for the assignee picker.
+  /// Removed members can't take on work.
   List<User> get members {
-    return _membersById.values.toList()
+    return _membersById.values.where((User m) => m.isActive).toList()
       ..sort((User a, User b) => a.name.compareTo(b.name));
   }
 
@@ -130,6 +134,18 @@ class TaskDetailViewModel extends ChangeNotifier {
       for (final String id in task?.assigneeIds ?? const <String>[])
         memberName(id),
     ];
+  }
+
+  /// Name of the task's type, "None" when it has none, or "…" until the
+  /// types have loaded.
+  String get typeName {
+    final String? typeId = task?.typeId;
+    for (final TaskType type in _types) {
+      if (type.id == typeId) {
+        return type.name;
+      }
+    }
+    return typeId == null ? 'None' : '…';
   }
 
   /// Name of the task's project, or "None" for a standalone task.
@@ -321,6 +337,11 @@ class TaskDetailViewModel extends ChangeNotifier {
 
   void _onProjects(List<Project> projects) {
     _projects = projects;
+    notifyListeners();
+  }
+
+  void _onTypes(List<TaskType> types) {
+    _types = types;
     notifyListeners();
   }
 

@@ -211,6 +211,7 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
           task: task,
           status: _viewModel.status,
           scheduleLabel: _viewModel.scheduleLabel,
+          typeName: _viewModel.typeName,
           projectName: _viewModel.projectName,
           assigneeNames: _viewModel.assigneeNames,
           onStatusTap: _viewModel.canEdit ? () => _pickStatus(context) : null,

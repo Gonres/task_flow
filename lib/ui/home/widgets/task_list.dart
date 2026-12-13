@@ -62,6 +62,7 @@ class TaskList extends StatelessWidget {
           projectName: viewModel.filterViewModel.projectName(
             scheduled.task.projectId,
           ),
+          typeName: viewModel.filterViewModel.typeName(scheduled.task.typeId),
           escalationNote: escalation?.toDate == scheduled.occurrence.date
               ? formatEscalationNote(escalation!)
               : null,

@@ -5,6 +5,7 @@ import '../../domain/models/subtask.dart';
 import '../../domain/models/task.dart';
 import '../../domain/models/task_draft.dart';
 import '../../domain/models/task_status.dart';
+import '../../domain/models/task_type.dart';
 
 /// Contract for storing tasks. View models depend only on this, so the
 /// backend can be swapped for a fake in tests and during development.
@@ -14,6 +15,10 @@ abstract class TaskRepository {
   /// Emits the team's workflow statuses in order, and again whenever one is
   /// added, renamed or removed.
   Stream<List<TaskStatus>> streamStatuses();
+
+  /// Emits the team's task types sorted by name, and again whenever one
+  /// changes.
+  Stream<List<TaskType>> streamTypes();
 
   /// Adds a custom status named [name] at workflow position [order] and
   /// returns it. It is never finished, so the end-of-day rule still moves
@@ -40,6 +45,12 @@ abstract class TaskRepository {
     required DateTime last,
   });
 
+  /// Emits every task of the team once, for the backlog (UC-01): one-time
+  /// tasks on their day, recurring tasks on their next day from [today] on.
+  /// Emits again whenever any task changes. [today] must be without time of
+  /// day.
+  Stream<List<ScheduledTask>> streamBacklog(DateTime today);
+
   /// Moves the one-time task with [taskId] from [from] to [to], keeping its
   /// status and priority. Recurring tasks can't be moved day by day, because
   /// their days follow from the pattern.
@@ -55,14 +66,16 @@ abstract class TaskRepository {
   Future<Task> createTask(TaskDraft draft);
 
   /// Changes what the task with [taskId] is: its title, description,
-  /// priority, estimate and project ([projectId] null for none). Its
-  /// schedule stays the same; one-time tasks are moved with [moveTask].
+  /// priority, estimate, type ([typeId] null for none) and project
+  /// ([projectId] null for none). Its schedule stays the same; one-time
+  /// tasks are moved with [moveTask].
   Future<void> updateTask({
     required String taskId,
     required String title,
     required String description,
     required Priority priority,
     required int estimatedMinutes,
+    required String? typeId,
     required String? projectId,
   });
 

@@ -8,6 +8,7 @@ import 'package:task_flow/domain/models/recurrence_frequency.dart';
 import 'package:task_flow/domain/models/scheduled_task.dart';
 import 'package:task_flow/domain/models/task.dart';
 import 'package:task_flow/domain/models/task_draft.dart';
+import 'package:task_flow/domain/models/task_type.dart';
 import 'package:task_flow/domain/models/user.dart';
 import 'package:task_flow/ui/task_form/view_model/task_form_view_model.dart';
 
@@ -154,6 +155,24 @@ void main() {
     expect((await viewModel.submit())?.projectId, 'p-web');
   });
 
+  test('offers the task types and saves the chosen one', () async {
+    await pumpEventQueue();
+    expect(viewModel.typeLabel, 'None');
+    expect(viewModel.typeOptions.map((TaskType t) => t.name), <String>[
+      'Bug',
+      'Feature',
+      'Operations',
+      'Research',
+    ]);
+
+    viewModel
+      ..onTitleChanged('Fix Safari drag')
+      ..selectType('bug');
+    expect(viewModel.typeLabel, 'Bug');
+
+    expect((await viewModel.submit())?.typeId, 'bug');
+  });
+
   test('edits an existing task and keeps its schedule', () async {
     final Task original = await repository.createTask(
       TaskDraft(
@@ -184,6 +203,7 @@ void main() {
     editing
       ..onTitleChanged('Final')
       ..selectPriority(Priority.high)
+      ..selectType('feature')
       ..selectProject('p-web');
     final Task? saved = await editing.submit();
 
@@ -194,6 +214,7 @@ void main() {
     expect(stored.task.title, 'Final');
     expect(stored.task.description, 'Old');
     expect(stored.task.priority, Priority.high);
+    expect(stored.task.typeId, 'feature');
     expect(stored.task.projectId, 'p-web');
     expect(stored.task.recurrence, RecurrenceFrequency.weekly);
     editing.dispose();

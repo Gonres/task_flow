@@ -2,13 +2,14 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../domain/models/priority.dart';
 import '../../../domain/models/project.dart';
+import '../../../domain/models/task_type.dart';
 import '../../../domain/models/user.dart';
 import '../../core/format/format_priority.dart';
 import '../view_model/task_filter_view_model.dart';
 
-/// Sheet for choosing whose tasks, which project and which priorities to
-/// show. Applies
-/// every choice right away, so the board behind it updates while choosing.
+/// Sheet for choosing whose tasks, which project, which type and which
+/// priorities to show. Applies every choice right away, so the tasks behind
+/// it update while choosing.
 class TaskFilterDialog extends StatelessWidget {
   const new({super.key, required this.viewModel});
 
@@ -19,8 +20,8 @@ class TaskFilterDialog extends StatelessWidget {
     return ListenableBuilder(listenable: viewModel, builder: _buildContent);
   }
 
-  /// Returns the assignee, project and priority choices with Clear all and
-  /// Done.
+  /// Returns the assignee, project, type and priority choices with Clear
+  /// all and Done.
   Widget _buildContent(BuildContext context, Widget? child) {
     final ThemeData theme = Theme.of(context);
     final String? assigneeId = viewModel.filter.assigneeId;
@@ -88,6 +89,28 @@ class TaskFilterDialog extends StatelessWidget {
                       label: Text(project.name),
                       selected: viewModel.filter.projectId == project.id,
                       onSelected: (_) => viewModel.setProject(project.id),
+                    ),
+                ],
+              ),
+            ],
+            if (viewModel.typeOptions.isNotEmpty) ...<Widget>[
+              const SizedBox(height: 20),
+              Text('Type', style: theme.textTheme.titleSmall),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: <Widget>[
+                  ChoiceChip(
+                    label: const Text('Any'),
+                    selected: viewModel.filter.typeId == null,
+                    onSelected: (_) => viewModel.setType(null),
+                  ),
+                  for (final TaskType type in viewModel.typeOptions)
+                    ChoiceChip(
+                      label: Text(type.name),
+                      selected: viewModel.filter.typeId == type.id,
+                      onSelected: (_) => viewModel.setType(type.id),
                     ),
                 ],
               ),

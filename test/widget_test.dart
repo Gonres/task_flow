@@ -6,8 +6,12 @@ import 'package:task_flow/data/repositories/fake_project_repository.dart';
 import 'package:task_flow/data/repositories/fake_task_repository.dart';
 import 'package:task_flow/domain/models/priority.dart';
 import 'package:task_flow/domain/models/project.dart';
+import 'package:task_flow/domain/models/recurrence_frequency.dart';
+import 'package:task_flow/domain/models/task.dart';
 import 'package:task_flow/domain/models/task_draft.dart';
 import 'package:task_flow/task_flow_app.dart';
+import 'package:task_flow/ui/backlog/widgets/backlog_small_pane.dart';
+import 'package:task_flow/ui/backlog/widgets/backlog_task_list.dart';
 import 'package:task_flow/ui/calendar/widgets/month_day_tile.dart';
 import 'package:task_flow/ui/core/widgets/name_dialog.dart';
 import 'package:task_flow/ui/core/widgets/task_tile.dart';
@@ -26,6 +30,7 @@ import 'package:task_flow/ui/task_filter/widgets/search_standalone_field.dart';
 import 'package:task_flow/ui/task_form/widgets/project_standalone_field.dart';
 import 'package:task_flow/ui/task_form/widgets/task_form_dialog.dart';
 import 'package:task_flow/ui/task_form/widgets/task_form_header_panel.dart';
+import 'package:task_flow/ui/task_form/widgets/type_standalone_field.dart';
 import 'package:task_flow/ui/team/widgets/team_small_pane.dart';
 
 void main() {
@@ -112,7 +117,77 @@ void main() {
     await tester.tap(find.text('Backlog'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Backlog is coming soon'), findsOneWidget);
+    expect(find.byType(BacklogSmallPane), findsOneWidget);
+    expect(find.text('No tasks here'), findsOneWidget);
+  });
+
+  testWidgets('the backlog lists every task by section', (
+    WidgetTester tester,
+  ) async {
+    final FakeTaskRepository tasks = FakeTaskRepository();
+    final DateTime today = DateTime.now();
+    await tasks.createTask(
+      TaskDraft(
+        title: 'Prepare demo',
+        priority: Priority.high,
+        estimatedMinutes: 60,
+        startDate: DateTime(today.year, today.month, today.day + 3),
+      ),
+    );
+    await tasks.createTask(
+      TaskDraft(
+        title: 'Standup',
+        priority: Priority.low,
+        estimatedMinutes: 15,
+        recurrence: RecurrenceFrequency.daily,
+        startDate: DateTime(today.year, today.month, today.day),
+      ),
+    );
+    final Task done = await tasks.createTask(
+      TaskDraft(
+        title: 'Fix login',
+        priority: Priority.medium,
+        estimatedMinutes: 30,
+        startDate: DateTime(today.year, today.month, today.day),
+      ),
+    );
+    await tasks.updateOccurrenceStatus(
+      taskId: done.id,
+      date: DateTime(today.year, today.month, today.day),
+      statusId: 'completed',
+    );
+    await tester.pumpWidget(
+      TaskFlowApp(
+        authRepository: FakeAuthRepository(delay: Duration.zero),
+        taskRepository: tasks,
+        memberRepository: FakeMemberRepository(),
+        projectRepository: FakeProjectRepository(),
+      ),
+    );
+    await tester.enterText(
+      find.byKey(LoginFormPanel.emailFieldKey),
+      'aisha@taskflow.app',
+    );
+    await tester.enterText(
+      find.byKey(LoginFormPanel.passwordFieldKey),
+      'password123',
+    );
+    await tester.tap(find.byKey(LoginFormPanel.signInButtonKey));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Backlog'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Scheduled · 1'), findsOneWidget);
+    expect(find.text('Prepare demo'), findsOneWidget);
+    expect(find.text('Recurring · 1'), findsOneWidget);
+    expect(find.text('Next: Today'), findsOneWidget);
+    expect(find.text('Fix login'), findsNothing);
+
+    await tester.tap(find.byKey(BacklogTaskList.completedButtonKey));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Fix login'), findsOneWidget);
   });
 
   testWidgets('the + button creates a task through the new task sheet', (
@@ -404,6 +479,20 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Aisha Khan (you)'), findsOneWidget);
     expect(find.textContaining('You’re an admin'), findsOneWidget);
+    expect(find.text('No tasks this week'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Manage Elena Petrou'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Remove from team'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Remove'));
+    await tester.pumpAndSettle();
+    expect(find.text('Removed · 1'), findsOneWidget);
+
+    await tester.tap(find.text('Restore'));
+    await tester.pumpAndSettle();
+    expect(find.text('Removed · 1'), findsNothing);
+    expect(find.text('Elena Petrou'), findsOneWidget);
 
     await tester.tap(find.text('Projects'));
     await tester.pumpAndSettle();
@@ -474,6 +563,58 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.widgetWithText(InputChip, 'Web Client'), findsOneWidget);
     expect(find.byType(TaskTile), findsOneWidget);
+  });
+
+  testWidgets('a task gets a type, shown on its card and filterable', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      TaskFlowApp(
+        authRepository: FakeAuthRepository(delay: Duration.zero),
+        taskRepository: FakeTaskRepository(),
+        memberRepository: FakeMemberRepository(),
+        projectRepository: FakeProjectRepository(),
+      ),
+    );
+    await tester.enterText(
+      find.byKey(LoginFormPanel.emailFieldKey),
+      'aisha@taskflow.app',
+    );
+    await tester.enterText(
+      find.byKey(LoginFormPanel.passwordFieldKey),
+      'password123',
+    );
+    await tester.tap(find.byKey(LoginFormPanel.signInButtonKey));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(AddTaskButton.buttonKey));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(TaskFormDialog.titleFieldKey),
+      'Fix Safari drag',
+    );
+    await tester.ensureVisible(find.byKey(TypeStandaloneField.fieldKey));
+    await tester.tap(find.byKey(TypeStandaloneField.fieldKey));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Bug').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(TaskFormHeaderPanel.saveButtonKey));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.descendant(of: find.byType(TaskTile), matching: find.text('Bug')),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.byKey(FilterButton.buttonKey));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Feature'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Done'));
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(InputChip, 'Feature'), findsOneWidget);
+    expect(find.byType(TaskTile), findsNothing);
+    expect(find.text('No matching tasks'), findsOneWidget);
   });
 
   testWidgets('the task menu edits and deletes a task', (

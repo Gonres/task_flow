@@ -7,9 +7,11 @@ import 'repository_exception.dart';
 
 /// In-memory team for tests and for running the app without Supabase. The
 /// first member is an admin with the id the fake sign-in returns, so that
-/// the signed-in user can try the admin features.
+/// the signed-in user can try the admin features. [currentUserId] is who
+/// the fake acts as, for the rule that nobody removes themselves.
 class FakeMemberRepository implements MemberRepository {
   new({
+    this.currentUserId = 'user-1',
     List<User> members = const <User>[
       User(
         id: 'user-1',
@@ -22,6 +24,7 @@ class FakeMemberRepository implements MemberRepository {
     ],
   }) : _members = <User>[...members];
 
+  final String currentUserId;
   final List<User> _members;
   final StreamController<void> _changes = StreamController<void>.broadcast();
 
@@ -64,6 +67,34 @@ class FakeMemberRepository implements MemberRepository {
       email: old.email,
       name: old.name,
       role: role,
+      isActive: old.isActive,
+    );
+    _changes.add(null);
+  }
+
+  /// Removes or restores like the database does, but without handing tasks
+  /// over, because the fake team doesn't know the tasks.
+  @override
+  Future<void> updateMemberActive({
+    required String userId,
+    required bool isActive,
+  }) async {
+    if (userId == currentUserId) {
+      throw const RepositoryException(
+        'You can’t remove yourself from the team.',
+      );
+    }
+    final int index = _members.indexWhere((User m) => m.id == userId);
+    if (index < 0) {
+      return;
+    }
+    final User old = _members[index];
+    _members[index] = User(
+      id: old.id,
+      email: old.email,
+      name: old.name,
+      role: isActive ? old.role : UserRole.member,
+      isActive: isActive,
     );
     _changes.add(null);
   }
