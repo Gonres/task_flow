@@ -3,6 +3,7 @@ import 'dart:async';
 import '../../domain/models/comment.dart';
 import '../../domain/models/default_task_statuses.dart';
 import '../../domain/models/escalation.dart';
+import '../../domain/models/priority.dart';
 import '../../domain/models/scheduled_task.dart';
 import '../../domain/models/subtask.dart';
 import '../../domain/models/task.dart';
@@ -179,6 +180,50 @@ class FakeTaskRepository implements TaskRepository {
     }
     _changes.add(null);
     return task;
+  }
+
+  @override
+  Future<void> updateTask({
+    required String taskId,
+    required String title,
+    required String description,
+    required Priority priority,
+    required int estimatedMinutes,
+    required String? projectId,
+  }) async {
+    await _simulateLatency();
+    final Task? task = _tasks[taskId];
+    if (task == null) {
+      return;
+    }
+    _tasks[taskId] = Task(
+      id: task.id,
+      title: title,
+      description: description,
+      priority: priority,
+      estimatedMinutes: estimatedMinutes,
+      typeId: task.typeId,
+      projectId: projectId,
+      assigneeIds: task.assigneeIds,
+      recurrence: task.recurrence,
+      startDate: task.startDate,
+      createdById: task.createdById,
+      createdAt: task.createdAt,
+      escalation: task.escalation,
+    );
+    _changes.add(null);
+  }
+
+  /// Deletes the task and everything that belongs to it, like the
+  /// database's cascading foreign keys do.
+  @override
+  Future<void> deleteTask(String taskId) async {
+    await _simulateLatency();
+    _tasks.remove(taskId);
+    _occurrences.removeWhere((TaskOccurrence o) => o.taskId == taskId);
+    _subtasks.removeWhere((Subtask s) => s.taskId == taskId);
+    _comments.removeWhere((Comment c) => c.taskId == taskId);
+    _changes.add(null);
   }
 
   /// Replaces the stored occurrence on [date], or stores the first one for

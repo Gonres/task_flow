@@ -154,6 +154,51 @@ void main() {
     expect((await viewModel.submit())?.projectId, 'p-web');
   });
 
+  test('edits an existing task and keeps its schedule', () async {
+    final Task original = await repository.createTask(
+      TaskDraft(
+        title: 'Draft',
+        description: 'Old',
+        priority: Priority.low,
+        estimatedMinutes: 15,
+        recurrence: RecurrenceFrequency.weekly,
+        startDate: _today,
+      ),
+    );
+    final TaskFormViewModel editing = TaskFormViewModel(
+      taskRepository: repository,
+      projectRepository: projects,
+      user: _user,
+      startDate: original.startDate,
+      editedTask: original,
+      today: _today,
+    );
+    await pumpEventQueue();
+
+    expect(editing.isEditing, isTrue);
+    expect(editing.initialTitle, 'Draft');
+    expect(editing.priority, Priority.low);
+    expect(editing.isRecurring, isTrue);
+    expect(editing.editScheduleNote, contains('can’t be changed'));
+
+    editing
+      ..onTitleChanged('Final')
+      ..selectPriority(Priority.high)
+      ..selectProject('p-web');
+    final Task? saved = await editing.submit();
+
+    expect(saved?.id, original.id);
+    final ScheduledTask stored =
+        (await repository.streamScheduledTasks(DateTime(2026, 3, 19)).first)
+            .single;
+    expect(stored.task.title, 'Final');
+    expect(stored.task.description, 'Old');
+    expect(stored.task.priority, Priority.high);
+    expect(stored.task.projectId, 'p-web');
+    expect(stored.task.recurrence, RecurrenceFrequency.weekly);
+    editing.dispose();
+  });
+
   test('shows the repository error when saving fails', () async {
     final TaskFormViewModel failing = TaskFormViewModel(
       taskRepository: _FailingTaskRepository('Offline'),

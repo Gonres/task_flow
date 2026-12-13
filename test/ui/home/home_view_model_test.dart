@@ -55,7 +55,8 @@ class _UnmigratedRepository extends FakeTaskRepository {
   );
 
   @override
-  Stream<List<TaskStatus>> streamStatuses() => Stream<List<TaskStatus>>.error(_error);
+  Stream<List<TaskStatus>> streamStatuses() =>
+      Stream<List<TaskStatus>>.error(_error);
 
   @override
   Stream<List<ScheduledTask>> streamScheduledTasks(DateTime date) {

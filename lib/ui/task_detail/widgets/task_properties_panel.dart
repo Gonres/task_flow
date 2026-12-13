@@ -8,7 +8,8 @@ import '../../core/theme/priority_color.dart';
 import '../../core/widgets/form_row_tile.dart';
 
 /// Rows with the task's status on the shown day, priority, schedule,
-/// estimate, project and assignees. Status and assignees can be changed by tapping.
+/// estimate, project and assignees. Status and assignees can be changed by
+/// tapping when their callbacks are given.
 class TaskPropertiesPanel extends StatelessWidget {
   const new({
     super.key,
@@ -33,8 +34,12 @@ class TaskPropertiesPanel extends StatelessWidget {
   /// Name of the task's project, or "None".
   final String projectName;
   final List<String> assigneeNames;
-  final VoidCallback onStatusTap;
-  final VoidCallback onAssigneesTap;
+
+  /// Changes the status, or null when the user may not.
+  final VoidCallback? onStatusTap;
+
+  /// Changes the assignees, or null when the user may not.
+  final VoidCallback? onAssigneesTap;
 
   @override
   Widget build(BuildContext context) {
@@ -47,7 +52,7 @@ class TaskPropertiesPanel extends StatelessWidget {
           icon: Icons.view_kanban_outlined,
           label: 'Status',
           value: status?.name ?? '…',
-          valueColor: theme.colorScheme.primary,
+          valueColor: onStatusTap == null ? null : theme.colorScheme.primary,
           onTap: onStatusTap,
         ),
         FormRowTile(
@@ -76,7 +81,7 @@ class TaskPropertiesPanel extends StatelessWidget {
           icon: Icons.people_outline_rounded,
           label: 'Assignees',
           value: assigneeNames.isEmpty ? 'Nobody' : assigneeNames.join(', '),
-          valueColor: theme.colorScheme.primary,
+          valueColor: onAssigneesTap == null ? null : theme.colorScheme.primary,
           onTap: onAssigneesTap,
         ),
       ],

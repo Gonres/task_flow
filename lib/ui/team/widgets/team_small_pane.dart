@@ -80,6 +80,7 @@ class TeamSmallPane extends StatelessWidget {
           key: ValueKey<String>(member.id),
           member: member,
           isYou: member.id == viewModel.user.id,
+          workload: viewModel.workloadLabel(member),
           canChangeRole: viewModel.isAdmin,
           onRoleChanged: (UserRole role) {
             _report(context, viewModel.changeRole(member, role));

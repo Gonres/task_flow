@@ -4,13 +4,14 @@ import '../../../domain/models/user.dart';
 import '../../../domain/models/user_role.dart';
 import '../../core/widgets/user_avatar_icon.dart';
 
-/// One team member with their role. Admins get a menu on the role to change
-/// it; everyone else just sees it.
+/// One team member with their workload and role. Admins get a menu on the
+/// role to change it; everyone else just sees it.
 class MemberTile extends StatelessWidget {
   const new({
     super.key,
     required this.member,
     required this.isYou,
+    required this.workload,
     required this.canChangeRole,
     required this.onRoleChanged,
   });
@@ -19,6 +20,9 @@ class MemberTile extends StatelessWidget {
 
   /// Whether this is the signed-in user, who is marked "(you)".
   final bool isYou;
+
+  /// The member's open work in words, such as "3 open tasks · 4h".
+  final String workload;
   final bool canChangeRole;
   final ValueChanged<UserRole> onRoleChanged;
 
@@ -38,7 +42,7 @@ class MemberTile extends StatelessWidget {
       contentPadding: EdgeInsets.zero,
       leading: UserAvatarIcon(name: member.name, radius: 20),
       title: Text(isYou ? '${member.name} (you)' : member.name),
-      subtitle: Text(member.email),
+      subtitle: Text(workload),
       trailing: canChangeRole
           ? PopupMenuButton<UserRole>(
               tooltip: 'Change role of ${member.name}',

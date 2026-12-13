@@ -122,6 +122,46 @@ void main() {
     expect(viewModel.assigneeNames, <String>['Elena Petrou', 'Marco Rossi']);
   });
 
+  test('lets assignees edit but not delete', () {
+    expect(viewModel.canEdit, isTrue);
+    expect(viewModel.canDelete, isTrue, reason: 'user-1 created it');
+  });
+
+  test('outsiders may only comment', () async {
+    final Task other = await repository.createTask(
+      TaskDraft(
+        title: 'Elena’s task',
+        priority: Priority.low,
+        estimatedMinutes: 15,
+        assigneeIds: const <String>['user-2'],
+        startDate: _today,
+      ),
+    );
+    final TaskDetailViewModel marco = TaskDetailViewModel(
+      taskRepository: repository,
+      memberRepository: FakeMemberRepository(),
+      projectRepository: FakeProjectRepository(),
+      user: const User(id: 'user-3', email: 'm@x.io', name: 'Marco Rossi'),
+      taskId: other.id,
+      date: _today,
+    );
+    await pumpEventQueue();
+
+    expect(marco.canEdit, isFalse);
+    expect(marco.canDelete, isFalse);
+    expect(await marco.addSubtask('Sneaky'), contains('Only the task’s'));
+    expect(await marco.deleteTask(), contains('Only admins'));
+    expect(await marco.addComment('Can I help?'), isNull);
+    marco.dispose();
+  });
+
+  test('deleting removes the task from its day', () async {
+    expect(await viewModel.deleteTask(), isNull);
+    await pumpEventQueue();
+
+    expect(viewModel.isMissing, isTrue);
+  });
+
   test('describes recurring schedules', () async {
     final Task standup = await repository.createTask(
       TaskDraft(

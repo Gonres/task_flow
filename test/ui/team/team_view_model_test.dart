@@ -159,4 +159,36 @@ void main() {
     expect(viewModel.isAdmin, isFalse);
     viewModel.dispose();
   });
+
+  test('shows each member’s open work this week', () async {
+    final FakeTaskRepository tasks = FakeTaskRepository();
+    final DateTime today = DateTime(2026, 3, 12);
+    for (final int minutes in <int>[30, 90]) {
+      await tasks.createTask(
+        TaskDraft(
+          title: 'Task $minutes',
+          priority: Priority.low,
+          estimatedMinutes: minutes,
+          assigneeIds: const <String>['user-2'],
+          startDate: today,
+        ),
+      );
+    }
+    final TeamViewModel viewModel = TeamViewModel(
+      memberRepository: FakeMemberRepository(),
+      projectRepository: FakeProjectRepository(),
+      taskRepository: tasks,
+      user: const User(id: 'user-1', email: 'a@b.c', name: 'Aisha'),
+      today: today,
+    );
+    await pumpEventQueue();
+
+    final User elena = viewModel.members[1];
+    expect(viewModel.workloadLabel(elena), '2 open tasks · 2h this week');
+    expect(
+      viewModel.workloadLabel(viewModel.members.first),
+      'No open tasks this week',
+    );
+    viewModel.dispose();
+  });
 }

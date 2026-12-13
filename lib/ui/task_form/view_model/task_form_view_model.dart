@@ -16,21 +16,35 @@ import '../../core/format/format_long_date.dart';
 import '../../core/format/month_names.dart';
 import '../../core/format/weekday_names.dart';
 
-/// Holds the new task form's state and saves it as a task (UC-01), either
-/// once or on a repeating schedule (UC-03). The task is assigned to [user]
-/// until members can be picked in the form.
+/// Holds the task form's state. Saves a new task (UC-01), either once or on
+/// a repeating schedule (UC-03), assigned to [user] until members are picked
+/// on the task's details. With [editedTask] it changes that task instead;
+/// its schedule then stays as it is, because one-time tasks move on the
+/// calendar and changing a recurring pattern would rewrite its history.
 class TaskFormViewModel extends ChangeNotifier {
   /// Starts a medium-priority, one-time task of 30 minutes on [startDate]
-  /// without a project, and loads the projects to choose from. [today]
-  /// defaults to the current date and can be fixed in tests.
+  /// without a project, or with the fields of [editedTask], and loads the
+  /// projects to choose from. [today] defaults to the current date and can
+  /// be fixed in tests.
   new({
     required this._taskRepository,
     required ProjectRepository projectRepository,
     required this.user,
     required DateTime startDate,
+    this.editedTask,
     DateTime? today,
   }) : _today = dateOnly(today ?? DateTime.now()),
        _startDate = dateOnly(startDate) {
+    final Task? task = editedTask;
+    if (task != null) {
+      _title = task.title;
+      _description = task.description;
+      _priority = task.priority;
+      _isRecurring = task.isRecurring;
+      _frequency = task.recurrence ?? RecurrenceFrequency.daily;
+      _estimatedMinutes = task.estimatedMinutes;
+      _projectId = task.projectId;
+    }
     _projectSubscription = projectRepository.streamProjects().listen((
       List<Project> projects,
     ) {
@@ -58,6 +72,9 @@ class TaskFormViewModel extends ChangeNotifier {
   /// The signed-in user, who authors the task and is assigned to it.
   final User user;
 
+  /// The task being changed, or null when recording a new one.
+  final Task? editedTask;
+
   final DateTime _today;
   String _title = '';
   String _description = '';
@@ -73,16 +90,27 @@ class TaskFormViewModel extends ChangeNotifier {
   bool _submitted = false;
   String? _errorMessage;
 
+  /// Whether the form changes [editedTask] instead of recording a task.
+  bool get isEditing => editedTask != null;
+
+  /// Title the form starts with, for the title field.
+  String get initialTitle => editedTask?.title ?? '';
+
+  /// Description the form starts with, for the description field.
+  String get initialDescription => editedTask?.description ?? '';
+
   Priority get priority => _priority;
   bool get isRecurring => _isRecurring;
   RecurrenceFrequency get frequency => _frequency;
   DateTime get startDate => _startDate;
   int get estimatedMinutes => _estimatedMinutes;
 
-  /// Projects a new task can belong to: the active ones, because archived
-  /// projects are finished.
+  /// Projects a task can belong to: the active ones, because archived
+  /// projects are finished, plus the edited task's own project.
   List<Project> get projectOptions {
-    return _projects.where((Project p) => !p.isArchived).toList();
+    return _projects.where((Project p) {
+      return !p.isArchived || p.id == editedTask?.projectId;
+    }).toList();
   }
 
   /// Name of the chosen project, or "None" for a standalone task.
@@ -133,6 +161,16 @@ class TaskFormViewModel extends ChangeNotifier {
         'Every ${weekdayNames[_startDate.weekday - 1]} from $from',
       RecurrenceFrequency.monthly => _monthlySummary(from),
     };
+  }
+
+  /// Explains how the edited task's schedule can change, because the form
+  /// doesn't offer it: a recurring pattern stays, and one-time tasks move on
+  /// the calendar.
+  String get editScheduleNote {
+    if (_isRecurring) {
+      return '$scheduleSummary. A recurring schedule can’t be changed.';
+    }
+    return 'To move this task to another day, long-press it on the calendar.';
   }
 
   /// Stores the trimmed title and clears the last save error, because it no
@@ -189,7 +227,8 @@ class TaskFormViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Validates the form and stores the task. Returns the stored task, or
+  /// Validates the form and stores the new task, or the changes to
+  /// [editedTask]. Returns the stored task, or
   /// null when validation or saving failed, in which case [titleError] or
   /// [errorMessage] say why. Returns null without doing anything while
   /// another save is in progress.
@@ -206,6 +245,10 @@ class TaskFormViewModel extends ChangeNotifier {
     _errorMessage = null;
     notifyListeners();
     try {
+      final Task? task = editedTask;
+      if (task != null) {
+        return await _saveChanges(task);
+      }
       return await _taskRepository.createTask(_draft());
     } on RepositoryException catch (exception) {
       _errorMessage = exception.message;
@@ -217,6 +260,33 @@ class TaskFormViewModel extends ChangeNotifier {
       _isSaving = false;
       notifyListeners();
     }
+  }
+
+  /// Stores the edited fields of [task] and returns it as it now is.
+  Future<Task> _saveChanges(Task task) async {
+    await _taskRepository.updateTask(
+      taskId: task.id,
+      title: _title,
+      description: _description,
+      priority: _priority,
+      estimatedMinutes: _estimatedMinutes,
+      projectId: _projectId,
+    );
+    return Task(
+      id: task.id,
+      title: _title,
+      description: _description,
+      priority: _priority,
+      estimatedMinutes: _estimatedMinutes,
+      typeId: task.typeId,
+      projectId: _projectId,
+      assigneeIds: task.assigneeIds,
+      recurrence: task.recurrence,
+      startDate: task.startDate,
+      createdById: task.createdById,
+      createdAt: task.createdAt,
+      escalation: task.escalation,
+    );
   }
 
   TaskDraft _draft() {

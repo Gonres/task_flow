@@ -7,22 +7,24 @@ import '../../../domain/models/user.dart';
 import '../view_model/task_form_view_model.dart';
 import 'estimate_standalone_field.dart';
 import 'frequency_standalone_field.dart';
-import 'new_task_header_panel.dart';
 import 'priority_standalone_field.dart';
 import 'project_standalone_field.dart';
 import 'recurrence_switch.dart';
 import 'start_date_standalone_field.dart';
+import 'task_form_header_panel.dart';
 
-/// Bottom sheet for recording a new task (UC-01) and its schedule (UC-03).
-/// Closes with the stored task after a successful save. Owns its view model,
-/// so that an abandoned draft is dropped with the sheet.
-class NewTaskDialog extends StatefulWidget {
+/// Bottom sheet for recording a new task (UC-01) and its schedule (UC-03),
+/// or for changing [editedTask]. Closes with the stored task after a
+/// successful save. Owns its view model, so that an abandoned draft is
+/// dropped with the sheet.
+class TaskFormDialog extends StatefulWidget {
   const new({
     super.key,
     required this.taskRepository,
     required this.projectRepository,
     required this.user,
     required this.initialDate,
+    this.editedTask,
   });
 
   static const Key titleFieldKey = Key('newTaskTitleField');
@@ -34,17 +36,21 @@ class NewTaskDialog extends StatefulWidget {
   /// Day the task starts on unless the user picks another one.
   final DateTime initialDate;
 
+  /// The task to change, or null to record a new one.
+  final Task? editedTask;
+
   @override
-  State<NewTaskDialog> createState() => _NewTaskDialogState();
+  State<TaskFormDialog> createState() => _TaskFormDialogState();
 }
 
 /// Creates the view model when the sheet opens and disposes it on close.
-class _NewTaskDialogState extends State<NewTaskDialog> {
+class _TaskFormDialogState extends State<TaskFormDialog> {
   late final TaskFormViewModel _viewModel = TaskFormViewModel(
     taskRepository: widget.taskRepository,
     projectRepository: widget.projectRepository,
     user: widget.user,
     startDate: widget.initialDate,
+    editedTask: widget.editedTask,
   );
 
   @override
@@ -74,7 +80,8 @@ class _NewTaskDialogState extends State<NewTaskDialog> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
-          NewTaskHeaderPanel(
+          TaskFormHeaderPanel(
+            title: _viewModel.isEditing ? 'Edit task' : 'New task',
             isSaving: _viewModel.isSaving,
             onClose: () => Navigator.of(context).pop(),
             onSave: _save,
@@ -105,9 +112,10 @@ class _NewTaskDialogState extends State<NewTaskDialog> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        TextField(
-          key: NewTaskDialog.titleFieldKey,
-          autofocus: true,
+        TextFormField(
+          key: TaskFormDialog.titleFieldKey,
+          initialValue: _viewModel.initialTitle,
+          autofocus: !_viewModel.isEditing,
           enabled: !_viewModel.isSaving,
           onChanged: _viewModel.onTitleChanged,
           textCapitalization: TextCapitalization.sentences,
@@ -123,7 +131,8 @@ class _NewTaskDialogState extends State<NewTaskDialog> {
             contentPadding: const EdgeInsets.symmetric(vertical: 8),
           ),
         ),
-        TextField(
+        TextFormField(
+          initialValue: _viewModel.initialDescription,
           enabled: !_viewModel.isSaving,
           onChanged: _viewModel.onDescriptionChanged,
           textCapitalization: TextCapitalization.sentences,
@@ -139,11 +148,12 @@ class _NewTaskDialogState extends State<NewTaskDialog> {
           ),
         ),
         const SizedBox(height: 16),
-        RecurrenceSwitch(
-          isRecurring: _viewModel.isRecurring,
-          onChanged: _onRecurrenceChanged,
-        ),
-        if (_viewModel.isRecurring) ...<Widget>[
+        if (!_viewModel.isEditing)
+          RecurrenceSwitch(
+            isRecurring: _viewModel.isRecurring,
+            onChanged: _onRecurrenceChanged,
+          ),
+        if (_viewModel.isRecurring && !_viewModel.isEditing) ...<Widget>[
           const SizedBox(height: 16),
           FrequencyStandaloneField(
             frequency: _viewModel.frequency,
@@ -152,7 +162,9 @@ class _NewTaskDialogState extends State<NewTaskDialog> {
         ],
         const SizedBox(height: 8),
         Text(
-          _viewModel.scheduleSummary,
+          _viewModel.isEditing
+              ? _viewModel.editScheduleNote
+              : _viewModel.scheduleSummary,
           style: theme.textTheme.bodySmall?.copyWith(
             color: theme.colorScheme.onSurfaceVariant,
           ),
@@ -163,14 +175,16 @@ class _NewTaskDialogState extends State<NewTaskDialog> {
           onChanged: _viewModel.selectPriority,
         ),
         const SizedBox(height: 12),
-        StartDateStandaloneField(
-          date: _viewModel.startDate,
-          isRecurring: _viewModel.isRecurring,
-          firstDate: _viewModel.firstSelectableDate,
-          lastDate: _viewModel.lastSelectableDate,
-          onChanged: _viewModel.selectStartDate,
-        ),
-        const Divider(height: 1),
+        if (!_viewModel.isEditing) ...<Widget>[
+          StartDateStandaloneField(
+            date: _viewModel.startDate,
+            isRecurring: _viewModel.isRecurring,
+            firstDate: _viewModel.firstSelectableDate,
+            lastDate: _viewModel.lastSelectableDate,
+            onChanged: _viewModel.selectStartDate,
+          ),
+          const Divider(height: 1),
+        ],
         EstimateStandaloneField(
           minutes: _viewModel.estimatedMinutes,
           options: TaskFormViewModel.estimateOptions,

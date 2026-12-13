@@ -1,4 +1,5 @@
 import '../../domain/models/comment.dart';
+import '../../domain/models/priority.dart';
 import '../../domain/models/scheduled_task.dart';
 import '../../domain/models/subtask.dart';
 import '../../domain/models/task.dart';
@@ -52,6 +53,22 @@ abstract class TaskRepository {
   /// it. A one-time task is scheduled on its start date right away; the days
   /// of a recurring task follow from its pattern.
   Future<Task> createTask(TaskDraft draft);
+
+  /// Changes what the task with [taskId] is: its title, description,
+  /// priority, estimate and project ([projectId] null for none). Its
+  /// schedule stays the same; one-time tasks are moved with [moveTask].
+  Future<void> updateTask({
+    required String taskId,
+    required String title,
+    required String description,
+    required Priority priority,
+    required int estimatedMinutes,
+    required String? projectId,
+  });
+
+  /// Deletes the task with [taskId] with its days, assignees, subtasks and
+  /// comments. Only admins and the task's creator may do this.
+  Future<void> deleteTask(String taskId);
 
   /// Moves the task with [taskId] to the status with [statusId] on [date]
   /// only, so that other days of a recurring task keep their own status.

@@ -7,7 +7,9 @@ import '../../../domain/models/task_status.dart';
 import '../../../domain/models/user.dart';
 import '../../core/theme/priority_color.dart';
 import '../../core/widgets/repository_scope.dart';
+import '../../core/widgets/show_confirm_dialog.dart';
 import '../../core/widgets/status_picker_dialog.dart';
+import '../../task_form/widgets/show_edit_task_dialog.dart';
 import '../view_model/task_detail_view_model.dart';
 import 'add_item_standalone_field.dart';
 import 'comment_list.dart';
@@ -26,6 +28,8 @@ class TaskDetailScreen extends StatefulWidget {
     required this.taskId,
     required this.date,
   });
+
+  static const Key menuKey = Key('taskDetailMenu');
 
   final User user;
   final String taskId;
@@ -60,10 +64,73 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
       onTap: () => FocusScope.of(context).unfocus(),
       behavior: HitTestBehavior.opaque,
       child: Scaffold(
-        appBar: AppBar(title: const Text('Task')),
+        appBar: AppBar(
+          title: const Text('Task'),
+          actions: <Widget>[
+            ListenableBuilder(
+              listenable: _viewModel,
+              builder: (BuildContext context, Widget? child) {
+                return _buildMenu(context);
+              },
+            ),
+          ],
+        ),
         body: ListenableBuilder(listenable: _viewModel, builder: _buildBody),
       ),
     );
+  }
+
+  /// Returns the Edit and Delete menu, with only the actions the user may
+  /// take, or nothing when they may take none.
+  Widget _buildMenu(BuildContext context) {
+    final Task? task = _viewModel.task;
+    if (task == null || (!_viewModel.canEdit && !_viewModel.canDelete)) {
+      return const SizedBox.shrink();
+    }
+    return PopupMenuButton<VoidCallback>(
+      key: TaskDetailScreen.menuKey,
+      tooltip: 'Task actions',
+      onSelected: (VoidCallback action) => action(),
+      itemBuilder: (BuildContext menuContext) {
+        return <PopupMenuEntry<VoidCallback>>[
+          if (_viewModel.canEdit)
+            PopupMenuItem<VoidCallback>(
+              value: () =>
+                  showEditTaskDialog(context, task: task, user: widget.user),
+              child: const Text('Edit'),
+            ),
+          if (_viewModel.canDelete)
+            PopupMenuItem<VoidCallback>(
+              value: () => _deleteTask(context, task),
+              child: const Text('Delete'),
+            ),
+        ];
+      },
+    );
+  }
+
+  /// Asks before deleting [task], deletes it and closes the screen.
+  Future<void> _deleteTask(BuildContext context, Task task) async {
+    final bool confirmed = await showConfirmDialog(
+      context,
+      title: 'Delete "${task.title}"?',
+      message: task.isRecurring
+          ? 'All its days, subtasks and comments are deleted for everyone.'
+          : 'Its subtasks and comments are deleted for everyone.',
+      confirmLabel: 'Delete',
+    );
+    if (!confirmed || !context.mounted) {
+      return;
+    }
+    final NavigatorState navigator = Navigator.of(context);
+    final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
+    final String? error = await _viewModel.deleteTask();
+    if (error != null) {
+      messenger.showSnackBar(SnackBar(content: Text(error)));
+      return;
+    }
+    messenger.showSnackBar(SnackBar(content: Text('Deleted "${task.title}"')));
+    navigator.pop();
   }
 
   /// Returns the loading, unavailable or loaded state of the task.
@@ -129,6 +196,16 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
             ),
           ),
         ],
+        if (!_viewModel.canEdit) ...<Widget>[
+          const SizedBox(height: 12),
+          Text(
+            'You can comment, but only the task’s assignees, its creator '
+            'and admins can change it.',
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ],
         const SizedBox(height: 16),
         TaskPropertiesPanel(
           task: task,
@@ -136,13 +213,16 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
           scheduleLabel: _viewModel.scheduleLabel,
           projectName: _viewModel.projectName,
           assigneeNames: _viewModel.assigneeNames,
-          onStatusTap: () => _pickStatus(context),
-          onAssigneesTap: () => _pickAssignees(context, task),
+          onStatusTap: _viewModel.canEdit ? () => _pickStatus(context) : null,
+          onAssigneesTap: _viewModel.canEdit
+              ? () => _pickAssignees(context, task)
+              : null,
         ),
         const Divider(height: 32),
         SubtaskList(
           subtasks: _viewModel.subtasks,
           doneCount: _viewModel.doneSubtaskCount,
+          canEdit: _viewModel.canEdit,
           onToggle: (Subtask subtask) =>
               _report(_viewModel.toggleSubtask(subtask)),
           onAdd: (String title) => _report(_viewModel.addSubtask(title)),

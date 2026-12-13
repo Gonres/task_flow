@@ -7,24 +7,33 @@ import '../../../data/repositories/project_repository.dart';
 import '../../../data/repositories/repository_exception.dart';
 import '../../../data/repositories/task_repository.dart';
 import '../../../domain/models/project.dart';
+import '../../../domain/models/scheduled_task.dart';
 import '../../../domain/models/task_status.dart';
 import '../../../domain/models/user.dart';
 import '../../../domain/models/user_role.dart';
+import '../../../domain/models/workload.dart';
+import '../../../domain/services/date_only.dart';
+import '../../../domain/services/workload_by_member.dart';
+import '../../core/format/format_minutes.dart';
 import '../../core/run_guarded.dart';
 import 'team_section.dart';
 
-/// Holds the team tab's state (UC-10): members with their roles, projects
-/// and workflow statuses. Everyone can see them; only admins can change
+/// Holds the team tab's state (UC-10): members with their roles and
+/// workload for the coming week, projects and workflow statuses. Everyone can see them; only admins can change
 /// them. The database enforces that too, so the checks here only keep the
 /// screen honest.
 class TeamViewModel extends ChangeNotifier {
-  /// Starts on the members section and listens to all three lists.
+  /// Starts on the members section and listens to all three lists and to
+  /// the tasks of the seven days from [today], which defaults to the current
+  /// date and can be fixed in tests.
   new({
     required this._memberRepository,
     required this._projectRepository,
     required this._taskRepository,
     required this.user,
+    DateTime? today,
   }) {
+    final DateTime first = dateOnly(today ?? DateTime.now());
     _subscriptions.addAll(<StreamSubscription<Object>>[
       _memberRepository.streamMembers().listen((List<User> members) {
         _members = members;
@@ -38,6 +47,15 @@ class TeamViewModel extends ChangeNotifier {
         _statuses = statuses;
         notifyListeners();
       }, onError: _onLoadError),
+      _taskRepository
+          .streamScheduledTasksBetween(
+            first: first,
+            last: DateTime(first.year, first.month, first.day + 6),
+          )
+          .listen((List<ScheduledTask> week) {
+            _week = week;
+            notifyListeners();
+          }, onError: _onLoadError),
     ]);
   }
 
@@ -56,6 +74,7 @@ class TeamViewModel extends ChangeNotifier {
   List<User> _members = <User>[];
   List<Project> _projects = <Project>[];
   List<TaskStatus> _statuses = <TaskStatus>[];
+  List<ScheduledTask> _week = <ScheduledTask>[];
   String? _loadError;
 
   TeamSection get section => _section;
@@ -71,6 +90,28 @@ class TeamViewModel extends ChangeNotifier {
       ..._projects.where((Project p) => !p.isArchived),
       ..._projects.where((Project p) => p.isArchived),
     ];
+  }
+
+  /// Unfinished work of [member] in the coming seven days.
+  Workload workloadOf(User member) {
+    final Set<String> doneIds = <String>{
+      for (final TaskStatus status in _statuses)
+        if (status.isDone) status.id,
+    };
+    return workloadByMember(_week, doneIds)[member.id] ?? const Workload();
+  }
+
+  /// The workload of [member] in words, such as "3 open tasks · 4h 30m
+  /// this week", for oversight of who has too much (UC-10).
+  String workloadLabel(User member) {
+    final Workload workload = workloadOf(member);
+    if (workload.taskCount == 0) {
+      return 'No open tasks this week';
+    }
+    final String tasks = workload.taskCount == 1
+        ? '1 open task'
+        : '${workload.taskCount} open tasks';
+    return '$tasks · ${formatMinutes(workload.minutes)} this week';
   }
 
   /// Whether the signed-in user is an admin, according to the member list,

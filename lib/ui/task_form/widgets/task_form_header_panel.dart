@@ -1,11 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Top bar of the new task sheet: close on the left, the title in the
-/// middle and Save on the right. Shows a spinner instead of Save while
+/// Top bar of the task sheet: close on the left, [title] in the middle and
+/// Save on the right. Shows a spinner instead of Save while
 /// [isSaving].
-class NewTaskHeaderPanel extends StatelessWidget {
+class TaskFormHeaderPanel extends StatelessWidget {
   const new({
     super.key,
+    required this.title,
     required this.isSaving,
     required this.onClose,
     required this.onSave,
@@ -13,6 +14,7 @@ class NewTaskHeaderPanel extends StatelessWidget {
 
   static const Key saveButtonKey = Key('newTaskSaveButton');
 
+  final String title;
   final bool isSaving;
   final VoidCallback onClose;
   final VoidCallback onSave;
@@ -30,7 +32,7 @@ class NewTaskHeaderPanel extends StatelessWidget {
         ),
         Expanded(
           child: Text(
-            'New task',
+            title,
             textAlign: TextAlign.center,
             style: theme.textTheme.titleMedium,
           ),

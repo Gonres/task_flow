@@ -5,18 +5,20 @@ import 'add_item_standalone_field.dart';
 import 'subtask_tile.dart';
 
 /// The task's steps with their progress, such as "2 of 4", and an input for
-/// adding another step.
+/// adding another step. Read-only when [canEdit] is false.
 class SubtaskList extends StatelessWidget {
   const new({
     super.key,
     required this.subtasks,
     required this.doneCount,
+    required this.canEdit,
     required this.onToggle,
     required this.onAdd,
   });
 
   final List<Subtask> subtasks;
   final int doneCount;
+  final bool canEdit;
   final ValueChanged<Subtask> onToggle;
   final Future<bool> Function(String title) onAdd;
 
@@ -46,14 +48,23 @@ class SubtaskList extends StatelessWidget {
           SubtaskTile(
             key: ValueKey<String>(subtask.id),
             subtask: subtask,
-            onToggle: () => onToggle(subtask),
+            onToggle: canEdit ? () => onToggle(subtask) : null,
           ),
-        const SizedBox(height: 8),
-        AddItemStandaloneField(
-          hintText: 'Add subtask',
-          icon: Icons.add_rounded,
-          onSubmitted: onAdd,
-        ),
+        if (canEdit) ...<Widget>[
+          const SizedBox(height: 8),
+          AddItemStandaloneField(
+            hintText: 'Add subtask',
+            icon: Icons.add_rounded,
+            onSubmitted: onAdd,
+          ),
+        ],
+        if (!canEdit && subtasks.isEmpty)
+          Text(
+            'No subtasks.',
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
       ],
     );
   }

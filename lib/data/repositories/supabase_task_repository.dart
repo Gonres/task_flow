@@ -13,6 +13,7 @@ import '../../domain/models/task_draft.dart';
 import '../../domain/models/task_occurrence.dart';
 import '../../domain/models/task_status.dart';
 import '../../domain/services/schedule_range.dart';
+import 'repository_exception.dart';
 import 'task_repository.dart';
 import 'translate_supabase_errors.dart';
 
@@ -130,6 +131,53 @@ class SupabaseTaskRepository implements TaskRepository {
       );
     });
     return _toTask(row, assigneeIds: draft.assigneeIds);
+  }
+
+  /// Updates the editable columns. Row-level security lets only the task's
+  /// editors do it and silently skips the row for others, so an empty
+  /// result is reported as missing permission.
+  @override
+  Future<void> updateTask({
+    required String taskId,
+    required String title,
+    required String description,
+    required Priority priority,
+    required int estimatedMinutes,
+    required String? projectId,
+  }) async {
+    await translateSupabaseErrors(() {
+      return _client
+          .from('tasks')
+          .update(<String, Object?>{
+            'title': title,
+            'description': description,
+            'priority': priority.name,
+            'estimated_minutes': estimatedMinutes,
+            'project_id': projectId,
+          })
+          .eq('id', taskId)
+          .select('id');
+    }).then(_requireChangedRow);
+  }
+
+  /// Deletes the task row; the database's cascading foreign keys remove its
+  /// days, assignees, subtasks and comments with it. Reports missing
+  /// permission when row-level security skipped the row.
+  @override
+  Future<void> deleteTask(String taskId) async {
+    await translateSupabaseErrors(() {
+      return _client.from('tasks').delete().eq('id', taskId).select('id');
+    }).then(_requireChangedRow);
+  }
+
+  /// Throws when [rows] is empty, which is how row-level security answers a
+  /// change the user isn't allowed to make.
+  static void _requireChangedRow(List<Map<String, dynamic>> rows) {
+    if (rows.isEmpty) {
+      throw const RepositoryException(
+        "You don't have permission to change this task.",
+      );
+    }
   }
 
   /// Inserts the occurrence on [date] or updates it when it already exists,

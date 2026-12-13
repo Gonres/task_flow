@@ -16,6 +16,7 @@ import '../../../domain/models/task.dart';
 import '../../../domain/models/task_status.dart';
 import '../../../domain/models/user.dart';
 import '../../../domain/services/date_only.dart';
+import '../../../domain/services/task_permissions.dart';
 import '../../core/format/format_escalation_note.dart';
 import '../../core/format/format_long_date.dart';
 import '../../core/format/format_relative_time.dart';
@@ -61,6 +62,10 @@ class TaskDetailViewModel extends ChangeNotifier {
       ),
     ]);
   }
+
+  /// Shown when someone who may only comment tries to change the task.
+  static const String _readOnlyMessage =
+      'Only the task’s assignees, its creator and admins can change it.';
 
   final TaskRepository _taskRepository;
 
@@ -164,6 +169,23 @@ class TaskDetailViewModel extends ChangeNotifier {
     return formatEscalationNote(escalation);
   }
 
+  /// The signed-in user with their role from the member list, because
+  /// sign-in alone doesn't know whether they're an admin.
+  User get _currentMember => _membersById[user.id] ?? user;
+
+  /// Whether the signed-in user may change this task: its status,
+  /// assignees, subtasks and details. Everyone may comment.
+  bool get canEdit {
+    final Task? current = task;
+    return current != null && canEditTask(current, _currentMember);
+  }
+
+  /// Whether the signed-in user may delete this task.
+  bool get canDelete {
+    final Task? current = task;
+    return current != null && canDeleteTask(current, _currentMember);
+  }
+
   /// Name of the member with [userId], or "Unknown member" when they aren't
   /// loaded, such as while the team is still loading.
   String memberName(String userId) {
@@ -177,7 +199,10 @@ class TaskDetailViewModel extends ChangeNotifier {
 
   /// Moves the task to [newStatus] on [date] only. Returns the error to
   /// show, or null on success.
-  Future<String?> changeStatus(TaskStatus newStatus) {
+  Future<String?> changeStatus(TaskStatus newStatus) async {
+    if (!canEdit) {
+      return _readOnlyMessage;
+    }
     return runGuarded(() {
       return _taskRepository.updateOccurrenceStatus(
         taskId: taskId,
@@ -191,6 +216,9 @@ class TaskDetailViewModel extends ChangeNotifier {
   /// every task needs someone responsible (REQ-F01.1). Returns the error to
   /// show, or null on success.
   Future<String?> updateAssignees(List<String> userIds) async {
+    if (!canEdit) {
+      return _readOnlyMessage;
+    }
     if (userIds.isEmpty) {
       return 'Choose at least one member';
     }
@@ -201,7 +229,10 @@ class TaskDetailViewModel extends ChangeNotifier {
 
   /// Checks [subtask] off, or unchecks it when it's done. Returns the error
   /// to show, or null on success.
-  Future<String?> toggleSubtask(Subtask subtask) {
+  Future<String?> toggleSubtask(Subtask subtask) async {
+    if (!canEdit) {
+      return _readOnlyMessage;
+    }
     return runGuarded(() {
       return _taskRepository.updateSubtaskDone(
         subtaskId: subtask.id,
@@ -213,6 +244,9 @@ class TaskDetailViewModel extends ChangeNotifier {
   /// Adds a step titled [title] to the end of the list. Returns the error to
   /// show, or null on success.
   Future<String?> addSubtask(String title) async {
+    if (!canEdit) {
+      return _readOnlyMessage;
+    }
     final String trimmed = title.trim();
     if (trimmed.isEmpty) {
       return 'Enter a name for the step';
@@ -220,6 +254,15 @@ class TaskDetailViewModel extends ChangeNotifier {
     return runGuarded(() {
       return _taskRepository.createSubtask(taskId: taskId, title: trimmed);
     });
+  }
+
+  /// Deletes the task with its days, subtasks and comments. Returns the
+  /// error to show, or null on success.
+  Future<String?> deleteTask() async {
+    if (!canDelete) {
+      return 'Only admins and the task’s creator can delete it.';
+    }
+    return runGuarded(() => _taskRepository.deleteTask(taskId));
   }
 
   /// Posts [text] as a comment by [user]. Returns the error to show, or null

@@ -23,9 +23,9 @@ import 'package:task_flow/ui/task_filter/widgets/filter_button.dart';
 import 'package:task_flow/ui/task_filter/widgets/no_matching_tasks_placeholder.dart';
 import 'package:task_flow/ui/task_filter/widgets/search_button.dart';
 import 'package:task_flow/ui/task_filter/widgets/search_standalone_field.dart';
-import 'package:task_flow/ui/task_form/widgets/new_task_dialog.dart';
-import 'package:task_flow/ui/task_form/widgets/new_task_header_panel.dart';
 import 'package:task_flow/ui/task_form/widgets/project_standalone_field.dart';
+import 'package:task_flow/ui/task_form/widgets/task_form_dialog.dart';
+import 'package:task_flow/ui/task_form/widgets/task_form_header_panel.dart';
 import 'package:task_flow/ui/team/widgets/team_small_pane.dart';
 
 void main() {
@@ -142,15 +142,15 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('New task'), findsOneWidget);
 
-    await tester.tap(find.byKey(NewTaskHeaderPanel.saveButtonKey));
+    await tester.tap(find.byKey(TaskFormHeaderPanel.saveButtonKey));
     await tester.pump();
     expect(find.text('Enter a title'), findsOneWidget);
 
     await tester.enterText(
-      find.byKey(NewTaskDialog.titleFieldKey),
+      find.byKey(TaskFormDialog.titleFieldKey),
       'Prepare demo',
     );
-    await tester.tap(find.byKey(NewTaskHeaderPanel.saveButtonKey));
+    await tester.tap(find.byKey(TaskFormHeaderPanel.saveButtonKey));
     await tester.pumpAndSettle();
 
     expect(find.text('New task'), findsNothing);
@@ -447,7 +447,7 @@ void main() {
     await tester.tap(find.byKey(AddTaskButton.buttonKey));
     await tester.pumpAndSettle();
     await tester.enterText(
-      find.byKey(NewTaskDialog.titleFieldKey),
+      find.byKey(TaskFormDialog.titleFieldKey),
       'Fix Safari drag',
     );
     await tester.ensureVisible(find.byKey(ProjectStandaloneField.fieldKey));
@@ -455,7 +455,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Web Client').last);
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(NewTaskHeaderPanel.saveButtonKey));
+    await tester.tap(find.byKey(TaskFormHeaderPanel.saveButtonKey));
     await tester.pumpAndSettle();
 
     expect(
@@ -474,5 +474,63 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.widgetWithText(InputChip, 'Web Client'), findsOneWidget);
     expect(find.byType(TaskTile), findsOneWidget);
+  });
+
+  testWidgets('the task menu edits and deletes a task', (
+    WidgetTester tester,
+  ) async {
+    final FakeTaskRepository tasks = FakeTaskRepository();
+    await tasks.createTask(
+      TaskDraft(
+        title: 'Draft notes',
+        priority: Priority.low,
+        estimatedMinutes: 30,
+        assigneeIds: const <String>['user-1'],
+        startDate: DateTime.now(),
+      ),
+    );
+    await tester.pumpWidget(
+      TaskFlowApp(
+        authRepository: FakeAuthRepository(delay: Duration.zero),
+        taskRepository: tasks,
+        memberRepository: FakeMemberRepository(),
+        projectRepository: FakeProjectRepository(),
+      ),
+    );
+    await tester.enterText(
+      find.byKey(LoginFormPanel.emailFieldKey),
+      'aisha@taskflow.app',
+    );
+    await tester.enterText(
+      find.byKey(LoginFormPanel.passwordFieldKey),
+      'password123',
+    );
+    await tester.tap(find.byKey(LoginFormPanel.signInButtonKey));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(TaskTile));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(TaskDetailScreen.menuKey));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Edit'));
+    await tester.pumpAndSettle();
+    expect(find.text('Edit task'), findsOneWidget);
+    await tester.enterText(
+      find.byKey(TaskFormDialog.titleFieldKey),
+      'Release notes',
+    );
+    await tester.tap(find.byKey(TaskFormHeaderPanel.saveButtonKey));
+    await tester.pumpAndSettle();
+    expect(find.text('Release notes'), findsOneWidget);
+
+    await tester.tap(find.byKey(TaskDetailScreen.menuKey));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Delete'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(TextButton, 'Delete'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(TaskDetailScreen), findsNothing);
+    expect(find.byType(TaskTile), findsNothing);
   });
 }
