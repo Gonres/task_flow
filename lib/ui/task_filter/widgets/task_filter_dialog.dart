@@ -1,11 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../domain/models/priority.dart';
+import '../../../domain/models/project.dart';
 import '../../../domain/models/user.dart';
 import '../../core/format/format_priority.dart';
 import '../view_model/task_filter_view_model.dart';
 
-/// Sheet for choosing whose tasks and which priorities to show. Applies
+/// Sheet for choosing whose tasks, which project and which priorities to
+/// show. Applies
 /// every choice right away, so the board behind it updates while choosing.
 class TaskFilterDialog extends StatelessWidget {
   const new({super.key, required this.viewModel});
@@ -17,7 +19,8 @@ class TaskFilterDialog extends StatelessWidget {
     return ListenableBuilder(listenable: viewModel, builder: _buildContent);
   }
 
-  /// Returns the assignee and priority choices with Clear all and Done.
+  /// Returns the assignee, project and priority choices with Clear all and
+  /// Done.
   Widget _buildContent(BuildContext context, Widget? child) {
     final ThemeData theme = Theme.of(context);
     final String? assigneeId = viewModel.filter.assigneeId;
@@ -67,6 +70,28 @@ class TaskFilterDialog extends StatelessWidget {
                   ),
               ],
             ),
+            if (viewModel.projectOptions.isNotEmpty) ...<Widget>[
+              const SizedBox(height: 20),
+              Text('Project', style: theme.textTheme.titleSmall),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: <Widget>[
+                  ChoiceChip(
+                    label: const Text('Any'),
+                    selected: viewModel.filter.projectId == null,
+                    onSelected: (_) => viewModel.setProject(null),
+                  ),
+                  for (final Project project in viewModel.projectOptions)
+                    ChoiceChip(
+                      label: Text(project.name),
+                      selected: viewModel.filter.projectId == project.id,
+                      onSelected: (_) => viewModel.setProject(project.id),
+                    ),
+                ],
+              ),
+            ],
             const SizedBox(height: 20),
             Text('Priority', style: theme.textTheme.titleSmall),
             const SizedBox(height: 8),

@@ -14,6 +14,7 @@ class ActiveFilterList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final String? assignee = viewModel.assigneeLabel;
+    final String? project = viewModel.projectName(viewModel.filter.projectId);
 
     return Wrap(
       spacing: 8,
@@ -24,6 +25,12 @@ class ActiveFilterList extends StatelessWidget {
             avatar: const Icon(Icons.person_outline_rounded, size: 18),
             label: Text(assignee),
             onDeleted: () => viewModel.setAssignee(null),
+          ),
+        if (project != null)
+          InputChip(
+            avatar: const Icon(Icons.folder_outlined, size: 18),
+            label: Text(project),
+            onDeleted: () => viewModel.setProject(null),
           ),
         for (final Priority priority in Priority.values.reversed)
           if (viewModel.filter.priorities.contains(priority))

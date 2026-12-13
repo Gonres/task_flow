@@ -9,13 +9,32 @@ import 'repository_exception.dart';
 Future<T> translateSupabaseErrors<T>(Future<T> Function() request) async {
   try {
     return await request();
-  } on PostgrestException catch (exception) {
-    throw RepositoryException(_messageFor(exception));
-  } on Exception {
-    throw const RepositoryException(
-      "Can't reach the server. Check your connection and try again.",
-    );
+  } on Exception catch (exception) {
+    throw _translate(exception);
   }
+}
+
+/// Returns [stream] with Supabase failures turned into
+/// `RepositoryException`s, like [translateSupabaseErrors] does for single
+/// requests, so that live lists fail with a message the screen can show.
+Stream<T> translateSupabaseStreamErrors<T>(Stream<T> stream) {
+  return stream.handleError((Object error) {
+    throw _translate(error);
+  });
+}
+
+const String _offlineMessage =
+    "Can't reach the server. Check your connection and try again.";
+
+/// Returns [error] as a `RepositoryException` with a safe message.
+RepositoryException _translate(Object error) {
+  if (error is RepositoryException) {
+    return error;
+  }
+  if (error is PostgrestException) {
+    return RepositoryException(_messageFor(error));
+  }
+  return const RepositoryException(_offlineMessage);
 }
 
 /// Returns the user-facing message for [exception], based on its Postgres
@@ -24,6 +43,12 @@ String _messageFor(PostgrestException exception) {
   switch (exception.code) {
     case 'P0001':
       return exception.message;
+    case 'PGRST205':
+    case '42P01':
+    case 'PGRST202':
+    case '42883':
+      return 'The database isn’t set up yet. Run the TaskFlow migrations '
+          'in Supabase and restart the app.';
     case '42501':
       return "You don't have permission to do that.";
     case '23503':

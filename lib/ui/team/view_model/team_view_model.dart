@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 
 import '../../../data/repositories/member_repository.dart';
 import '../../../data/repositories/project_repository.dart';
+import '../../../data/repositories/repository_exception.dart';
 import '../../../data/repositories/task_repository.dart';
 import '../../../domain/models/project.dart';
 import '../../../domain/models/task_status.dart';
@@ -28,15 +29,15 @@ class TeamViewModel extends ChangeNotifier {
       _memberRepository.streamMembers().listen((List<User> members) {
         _members = members;
         notifyListeners();
-      }),
+      }, onError: _onLoadError),
       _projectRepository.streamProjects().listen((List<Project> projects) {
         _projects = projects;
         notifyListeners();
-      }),
+      }, onError: _onLoadError),
       _taskRepository.streamStatuses().listen((List<TaskStatus> statuses) {
         _statuses = statuses;
         notifyListeners();
-      }),
+      }, onError: _onLoadError),
     ]);
   }
 
@@ -55,8 +56,12 @@ class TeamViewModel extends ChangeNotifier {
   List<User> _members = <User>[];
   List<Project> _projects = <Project>[];
   List<TaskStatus> _statuses = <TaskStatus>[];
+  String? _loadError;
 
   TeamSection get section => _section;
+
+  /// Why part of the team couldn't be loaded, or null.
+  String? get loadError => _loadError;
   List<User> get members => _members;
   List<TaskStatus> get statuses => _statuses;
 
@@ -174,6 +179,15 @@ class TeamViewModel extends ChangeNotifier {
       subscription.cancel();
     }
     super.dispose();
+  }
+
+  /// Shows the message of a `RepositoryException`, or a generic one for
+  /// other errors, so that internals aren't shown to the user.
+  void _onLoadError(Object error) {
+    _loadError = error is RepositoryException
+        ? error.message
+        : 'The team could not be loaded. Please try again.';
+    notifyListeners();
   }
 
   /// Returns why [name] can't be used, or null when it can: the user must be

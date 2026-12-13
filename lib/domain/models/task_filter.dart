@@ -1,11 +1,12 @@
 import 'priority.dart';
 import 'task.dart';
 
-/// Criteria for narrowing the shown tasks (UC-08): a keyword, an assignee
-/// and priorities. Empty criteria match every task.
+/// Criteria for narrowing the shown tasks (UC-08): a keyword, an assignee,
+/// a project and priorities. Empty criteria match every task.
 class const TaskFilter({
   this.query = '',
   this.assigneeId,
+  this.projectId,
   this.priorities = const <Priority>{},
 }) {
   /// Text to look for in the title or description, ignoring case.
@@ -14,6 +15,9 @@ class const TaskFilter({
   /// Only tasks assigned to this member, or any task when null.
   final String? assigneeId;
 
+  /// Only tasks in this project, or tasks of any project when null.
+  final String? projectId;
+
   /// Only tasks with one of these priorities, or any priority when empty.
   final Set<Priority> priorities;
 
@@ -21,6 +25,7 @@ class const TaskFilter({
   bool get isActive {
     return query.trim().isNotEmpty ||
         assigneeId != null ||
+        projectId != null ||
         priorities.isNotEmpty;
   }
 
@@ -33,6 +38,9 @@ class const TaskFilter({
       return false;
     }
     if (assigneeId != null && !task.assigneeIds.contains(assigneeId)) {
+      return false;
+    }
+    if (projectId != null && task.projectId != projectId) {
       return false;
     }
     return priorities.isEmpty || priorities.contains(task.priority);

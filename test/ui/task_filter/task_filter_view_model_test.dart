@@ -1,6 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:task_flow/data/repositories/fake_member_repository.dart';
+import 'package:task_flow/data/repositories/fake_project_repository.dart';
 import 'package:task_flow/domain/models/priority.dart';
+import 'package:task_flow/domain/models/project.dart';
 import 'package:task_flow/domain/models/user.dart';
 import 'package:task_flow/ui/task_filter/view_model/task_filter_view_model.dart';
 
@@ -10,6 +12,12 @@ void main() {
   setUp(() async {
     viewModel = TaskFilterViewModel(
       memberRepository: FakeMemberRepository(),
+      projectRepository: FakeProjectRepository(
+        projects: const <Project>[
+          Project(id: 'p-web', name: 'Web Client'),
+          Project(id: 'p-old', name: 'Old site', isArchived: true),
+        ],
+      ),
       user: const User(id: 'user-1', email: 'a@b.c', name: 'Aisha Khan'),
     );
     await pumpEventQueue();
@@ -62,5 +70,20 @@ void main() {
 
     expect(viewModel.filter.isActive, isFalse);
     expect(viewModel.isSearching, isFalse);
+  });
+
+  test('filters by project and names projects for the cards', () {
+    expect(viewModel.projectOptions.map((Project p) => p.name), <String>[
+      'Web Client',
+    ]);
+    expect(viewModel.projectName('p-old'), 'Old site');
+    expect(viewModel.projectName(null), isNull);
+
+    viewModel.setProject('p-web');
+    expect(viewModel.filter.projectId, 'p-web');
+    expect(viewModel.filterCount, 1);
+
+    viewModel.togglePriority(Priority.high);
+    expect(viewModel.filter.projectId, 'p-web', reason: 'kept');
   });
 }

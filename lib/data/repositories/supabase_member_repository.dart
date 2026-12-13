@@ -14,11 +14,13 @@ class SupabaseMemberRepository implements MemberRepository {
 
   @override
   Stream<List<User>> streamMembers() {
-    return _client
-        .from('profiles')
-        .stream(primaryKey: <String>['id'])
-        .order('full_name', ascending: true)
-        .map((List<Map<String, dynamic>> rows) => rows.map(_toUser).toList());
+    return translateSupabaseStreamErrors(
+      _client
+          .from('profiles')
+          .stream(primaryKey: <String>['id'])
+          .order('full_name', ascending: true)
+          .map((List<Map<String, dynamic>> rows) => rows.map(_toUser).toList()),
+    );
   }
 
   /// Updates the profile; row-level security lets only admins do it, and a

@@ -8,6 +8,7 @@ Task _task({
   String description = 'Safari only',
   Priority priority = Priority.medium,
   List<String> assigneeIds = const <String>['user-1'],
+  String? projectId = 'p-web',
 }) {
   return Task(
     id: 't',
@@ -16,6 +17,7 @@ Task _task({
     priority: priority,
     estimatedMinutes: 30,
     assigneeIds: assigneeIds,
+    projectId: projectId,
     startDate: DateTime(2026, 3, 12),
     createdById: 'user-1',
     createdAt: DateTime(2026, 3, 12),
@@ -47,6 +49,14 @@ void main() {
     );
     expect(urgent.matches(_task()), isTrue);
     expect(urgent.matches(_task(priority: Priority.low)), isFalse);
+  });
+
+  test('the project must be the chosen one', () {
+    const TaskFilter web = TaskFilter(projectId: 'p-web');
+    expect(web.isActive, isTrue);
+    expect(web.matches(_task()), isTrue);
+    expect(web.matches(_task(projectId: 'p-api')), isFalse);
+    expect(web.matches(_task(projectId: null)), isFalse);
   });
 
   test('all criteria must match together', () {

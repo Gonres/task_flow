@@ -42,6 +42,7 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
   late final TaskDetailViewModel _viewModel = TaskDetailViewModel(
     taskRepository: RepositoryScope.tasksOf(context),
     memberRepository: RepositoryScope.membersOf(context),
+    projectRepository: RepositoryScope.projectsOf(context),
     user: widget.user,
     taskId: widget.taskId,
     date: widget.date,
@@ -133,6 +134,7 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
           task: task,
           status: _viewModel.status,
           scheduleLabel: _viewModel.scheduleLabel,
+          projectName: _viewModel.projectName,
           assigneeNames: _viewModel.assigneeNames,
           onStatusTap: () => _pickStatus(context),
           onAssigneesTap: () => _pickAssignees(context, task),

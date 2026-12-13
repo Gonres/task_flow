@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:task_flow/data/repositories/fake_member_repository.dart';
+import 'package:task_flow/data/repositories/fake_project_repository.dart';
 import 'package:task_flow/data/repositories/fake_task_repository.dart';
 import 'package:task_flow/data/repositories/repository_exception.dart';
 import 'package:task_flow/domain/models/priority.dart';
@@ -46,10 +47,30 @@ List<String> _titles(List<ScheduledTask> tasks) {
   return tasks.map((ScheduledTask scheduled) => scheduled.task.title).toList();
 }
 
+/// Repository whose live lists fail, like Supabase before the migrations
+/// have been run.
+class _UnmigratedRepository extends FakeTaskRepository {
+  static const RepositoryException _error = RepositoryException(
+    'The database isn’t set up yet.',
+  );
+
+  @override
+  Stream<List<TaskStatus>> streamStatuses() => Stream<List<TaskStatus>>.error(_error);
+
+  @override
+  Stream<List<ScheduledTask>> streamScheduledTasks(DateTime date) {
+    return Stream<List<ScheduledTask>>.error(_error);
+  }
+
+  @override
+  Future<int> processOverdueTasks(DateTime today) => Future<int>.error(_error);
+}
+
 /// A filter without criteria for the signed-in user.
 TaskFilterViewModel _filter() {
   return TaskFilterViewModel(
     memberRepository: FakeMemberRepository(),
+    projectRepository: FakeProjectRepository(),
     user: const User(id: 'user-1', email: 'a@b.c', name: 'Aisha'),
   );
 }
@@ -237,6 +258,20 @@ void main() {
       'A status named "completed" already exists',
     );
     expect(viewModel.statuses, hasLength(3));
+  });
+
+  test('shows a setup error instead of crashing', () async {
+    final HomeViewModel broken = HomeViewModel(
+      taskRepository: _UnmigratedRepository(),
+      filterViewModel: _filter(),
+      user: const User(id: 'user-1', email: 'a@b.c', name: 'Aisha'),
+      today: _today,
+    );
+    await pumpEventQueue();
+
+    expect(broken.isLoading, isFalse);
+    expect(broken.loadError, 'The database isn’t set up yet.');
+    broken.dispose();
   });
 
   test('selecting status and tab notifies listeners', () {

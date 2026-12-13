@@ -78,6 +78,9 @@ class CalendarTaskList extends StatelessWidget {
           child: TaskTile(
             task: scheduled.task,
             isDone: viewModel.isDone(scheduled.occurrence.statusId),
+            projectName: viewModel.filterViewModel.projectName(
+              scheduled.task.projectId,
+            ),
             onTap: () => openTaskDetailScreen(
               context,
               scheduled: scheduled,

@@ -34,7 +34,7 @@ class CalendarViewModel extends ChangeNotifier {
     ) {
       _statuses = statuses;
       notifyListeners();
-    });
+    }, onError: _onLoadError);
     _listenToVisibleDays();
   }
 

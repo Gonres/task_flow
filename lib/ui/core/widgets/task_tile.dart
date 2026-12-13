@@ -16,6 +16,7 @@ class TaskTile extends StatelessWidget {
     super.key,
     required this.task,
     required this.isDone,
+    this.projectName,
     this.escalationNote,
     required this.onTap,
     required this.onLongPress,
@@ -23,6 +24,10 @@ class TaskTile extends StatelessWidget {
 
   final Task task;
   final bool isDone;
+
+  /// Name of the task's project, shown above the title, or null for a
+  /// standalone task.
+  final String? projectName;
 
   /// Says where the task was moved from, such as "Moved from yesterday · was
   /// Medium", or null when it wasn't moved to this day.
@@ -58,6 +63,10 @@ class TaskTile extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
+              if (projectName != null) ...<Widget>[
+                Text(projectName!, style: metaStyle),
+                const SizedBox(height: 4),
+              ],
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[

@@ -1,7 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:task_flow/data/repositories/fake_project_repository.dart';
 import 'package:task_flow/data/repositories/fake_task_repository.dart';
 import 'package:task_flow/data/repositories/repository_exception.dart';
 import 'package:task_flow/domain/models/priority.dart';
+import 'package:task_flow/domain/models/project.dart';
 import 'package:task_flow/domain/models/recurrence_frequency.dart';
 import 'package:task_flow/domain/models/scheduled_task.dart';
 import 'package:task_flow/domain/models/task.dart';
@@ -28,12 +30,20 @@ class _FailingTaskRepository extends FakeTaskRepository {
 
 void main() {
   late FakeTaskRepository repository;
+  late FakeProjectRepository projects;
   late TaskFormViewModel viewModel;
 
   setUp(() {
     repository = FakeTaskRepository();
+    projects = FakeProjectRepository(
+      projects: const <Project>[
+        Project(id: 'p-web', name: 'Web Client'),
+        Project(id: 'p-old', name: 'Old site', isArchived: true),
+      ],
+    );
     viewModel = TaskFormViewModel(
       taskRepository: repository,
+      projectRepository: projects,
       user: _user,
       startDate: DateTime(2026, 3, 12, 15, 30),
       today: _today,
@@ -129,9 +139,25 @@ void main() {
     expect(viewModel.firstSelectableDate, DateTime(2026, 3, 9));
   });
 
+  test('offers active projects and saves the chosen one', () async {
+    await pumpEventQueue();
+    expect(viewModel.projectLabel, 'None');
+    expect(viewModel.projectOptions.map((Project p) => p.name), <String>[
+      'Web Client',
+    ]);
+
+    viewModel
+      ..onTitleChanged('Fix Safari drag')
+      ..selectProject('p-web');
+    expect(viewModel.projectLabel, 'Web Client');
+
+    expect((await viewModel.submit())?.projectId, 'p-web');
+  });
+
   test('shows the repository error when saving fails', () async {
     final TaskFormViewModel failing = TaskFormViewModel(
       taskRepository: _FailingTaskRepository('Offline'),
+      projectRepository: projects,
       user: _user,
       startDate: _today,
       today: _today,

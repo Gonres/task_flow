@@ -33,6 +33,7 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   late final TaskFilterViewModel _filterViewModel = TaskFilterViewModel(
     memberRepository: RepositoryScope.membersOf(context),
+    projectRepository: RepositoryScope.projectsOf(context),
     user: widget.user,
   );
   late final HomeViewModel _viewModel = HomeViewModel(

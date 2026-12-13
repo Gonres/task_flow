@@ -40,6 +40,15 @@ class TeamSmallPane extends StatelessWidget {
             color: theme.colorScheme.onSurfaceVariant,
           ),
         ),
+        if (viewModel.loadError != null) ...<Widget>[
+          const SizedBox(height: 12),
+          Text(
+            viewModel.loadError!,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: theme.colorScheme.error,
+            ),
+          ),
+        ],
         const SizedBox(height: 16),
         TeamSectionSwitch(
           section: viewModel.section,

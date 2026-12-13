@@ -3,10 +3,12 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import '../../../data/repositories/member_repository.dart';
+import '../../../data/repositories/project_repository.dart';
 import '../../../data/repositories/repository_exception.dart';
 import '../../../data/repositories/task_repository.dart';
 import '../../../domain/models/comment.dart';
 import '../../../domain/models/escalation.dart';
+import '../../../domain/models/project.dart';
 import '../../../domain/models/recurrence_frequency.dart';
 import '../../../domain/models/scheduled_task.dart';
 import '../../../domain/models/subtask.dart';
@@ -28,6 +30,7 @@ class TaskDetailViewModel extends ChangeNotifier {
   new({
     required this._taskRepository,
     required MemberRepository memberRepository,
+    required ProjectRepository projectRepository,
     required this.user,
     required this.taskId,
     required DateTime date,
@@ -35,7 +38,10 @@ class TaskDetailViewModel extends ChangeNotifier {
   }) : date = dateOnly(date),
        _now = now ?? DateTime.now {
     _subscriptions.addAll(<StreamSubscription<Object>>[
-      _taskRepository.streamStatuses().listen(_onStatuses),
+      _taskRepository.streamStatuses().listen(
+        _onStatuses,
+        onError: _onLoadError,
+      ),
       _taskRepository
           .streamScheduledTasks(this.date)
           .listen(_onDay, onError: _onLoadError),
@@ -45,7 +51,14 @@ class TaskDetailViewModel extends ChangeNotifier {
       _taskRepository
           .streamComments(taskId)
           .listen(_onComments, onError: _onLoadError),
-      memberRepository.streamMembers().listen(_onMembers),
+      memberRepository.streamMembers().listen(
+        _onMembers,
+        onError: _ignoreNameError,
+      ),
+      projectRepository.streamProjects().listen(
+        _onProjects,
+        onError: _ignoreNameError,
+      ),
     ]);
   }
 
@@ -69,6 +82,7 @@ class TaskDetailViewModel extends ChangeNotifier {
   List<Subtask> _subtasks = <Subtask>[];
   List<Comment> _comments = <Comment>[];
   Map<String, User> _membersById = <String, User>{};
+  List<Project> _projects = <Project>[];
 
   /// The task, or null while loading or after it was deleted.
   Task? get task => _scheduled?.task;
@@ -111,6 +125,17 @@ class TaskDetailViewModel extends ChangeNotifier {
       for (final String id in task?.assigneeIds ?? const <String>[])
         memberName(id),
     ];
+  }
+
+  /// Name of the task's project, or "None" for a standalone task.
+  String get projectName {
+    final String? projectId = task?.projectId;
+    for (final Project project in _projects) {
+      if (project.id == projectId) {
+        return project.name;
+      }
+    }
+    return projectId == null ? 'None' : '…';
   }
 
   /// Number of checked-off subtasks, shown as "2 of 4".
@@ -250,6 +275,15 @@ class TaskDetailViewModel extends ChangeNotifier {
     };
     notifyListeners();
   }
+
+  void _onProjects(List<Project> projects) {
+    _projects = projects;
+    notifyListeners();
+  }
+
+  /// Keeps showing "Unknown member" and "…" when names can't be loaded; the
+  /// task itself reports connection problems.
+  static void _ignoreNameError(Object error) {}
 
   /// Shows the message of a `RepositoryException`, or a generic one for other
   /// errors, so that internals aren't shown to the user.

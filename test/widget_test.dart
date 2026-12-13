@@ -5,6 +5,7 @@ import 'package:task_flow/data/repositories/fake_member_repository.dart';
 import 'package:task_flow/data/repositories/fake_project_repository.dart';
 import 'package:task_flow/data/repositories/fake_task_repository.dart';
 import 'package:task_flow/domain/models/priority.dart';
+import 'package:task_flow/domain/models/project.dart';
 import 'package:task_flow/domain/models/task_draft.dart';
 import 'package:task_flow/task_flow_app.dart';
 import 'package:task_flow/ui/calendar/widgets/month_day_tile.dart';
@@ -24,6 +25,7 @@ import 'package:task_flow/ui/task_filter/widgets/search_button.dart';
 import 'package:task_flow/ui/task_filter/widgets/search_standalone_field.dart';
 import 'package:task_flow/ui/task_form/widgets/new_task_dialog.dart';
 import 'package:task_flow/ui/task_form/widgets/new_task_header_panel.dart';
+import 'package:task_flow/ui/task_form/widgets/project_standalone_field.dart';
 import 'package:task_flow/ui/team/widgets/team_small_pane.dart';
 
 void main() {
@@ -416,5 +418,61 @@ void main() {
     await tester.tap(find.text('Statuses'));
     await tester.pumpAndSettle();
     expect(find.text('Built in · counts as finished'), findsOneWidget);
+  });
+
+  testWidgets('a task can be put in a project and filtered by it', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      TaskFlowApp(
+        authRepository: FakeAuthRepository(delay: Duration.zero),
+        taskRepository: FakeTaskRepository(),
+        memberRepository: FakeMemberRepository(),
+        projectRepository: FakeProjectRepository(
+          projects: const <Project>[Project(id: 'p-web', name: 'Web Client')],
+        ),
+      ),
+    );
+    await tester.enterText(
+      find.byKey(LoginFormPanel.emailFieldKey),
+      'aisha@taskflow.app',
+    );
+    await tester.enterText(
+      find.byKey(LoginFormPanel.passwordFieldKey),
+      'password123',
+    );
+    await tester.tap(find.byKey(LoginFormPanel.signInButtonKey));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(AddTaskButton.buttonKey));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(NewTaskDialog.titleFieldKey),
+      'Fix Safari drag',
+    );
+    await tester.ensureVisible(find.byKey(ProjectStandaloneField.fieldKey));
+    await tester.tap(find.byKey(ProjectStandaloneField.fieldKey));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Web Client').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(NewTaskHeaderPanel.saveButtonKey));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.descendant(
+        of: find.byType(TaskTile),
+        matching: find.text('Web Client'),
+      ),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.byKey(FilterButton.buttonKey));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Web Client'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Done'));
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(InputChip, 'Web Client'), findsOneWidget);
+    expect(find.byType(TaskTile), findsOneWidget);
   });
 }

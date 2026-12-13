@@ -1,8 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 
+import '../../../data/repositories/project_repository.dart';
 import '../../../data/repositories/repository_exception.dart';
 import '../../../data/repositories/task_repository.dart';
 import '../../../domain/models/priority.dart';
+import '../../../domain/models/project.dart';
 import '../../../domain/models/recurrence_frequency.dart';
 import '../../../domain/models/task.dart';
 import '../../../domain/models/task_draft.dart';
@@ -16,15 +20,24 @@ import '../../core/format/weekday_names.dart';
 /// once or on a repeating schedule (UC-03). The task is assigned to [user]
 /// until members can be picked in the form.
 class TaskFormViewModel extends ChangeNotifier {
-  /// Starts a medium-priority, one-time task of 30 minutes on [startDate].
-  /// [today] defaults to the current date and can be fixed in tests.
+  /// Starts a medium-priority, one-time task of 30 minutes on [startDate]
+  /// without a project, and loads the projects to choose from. [today]
+  /// defaults to the current date and can be fixed in tests.
   new({
     required this._taskRepository,
+    required ProjectRepository projectRepository,
     required this.user,
     required DateTime startDate,
     DateTime? today,
   }) : _today = dateOnly(today ?? DateTime.now()),
-       _startDate = dateOnly(startDate);
+       _startDate = dateOnly(startDate) {
+    _projectSubscription = projectRepository.streamProjects().listen((
+      List<Project> projects,
+    ) {
+      _projects = projects;
+      notifyListeners();
+    }, onError: _ignoreProjectError);
+  }
 
   /// Estimates offered in the form, in minutes.
   static const List<int> estimateOptions = <int>[
@@ -53,6 +66,9 @@ class TaskFormViewModel extends ChangeNotifier {
   RecurrenceFrequency _frequency = RecurrenceFrequency.daily;
   DateTime _startDate;
   int _estimatedMinutes = 30;
+  String? _projectId;
+  List<Project> _projects = <Project>[];
+  late StreamSubscription<List<Project>> _projectSubscription;
   bool _isSaving = false;
   bool _submitted = false;
   String? _errorMessage;
@@ -62,6 +78,23 @@ class TaskFormViewModel extends ChangeNotifier {
   RecurrenceFrequency get frequency => _frequency;
   DateTime get startDate => _startDate;
   int get estimatedMinutes => _estimatedMinutes;
+
+  /// Projects a new task can belong to: the active ones, because archived
+  /// projects are finished.
+  List<Project> get projectOptions {
+    return _projects.where((Project p) => !p.isArchived).toList();
+  }
+
+  /// Name of the chosen project, or "None" for a standalone task.
+  String get projectLabel {
+    for (final Project project in _projects) {
+      if (project.id == _projectId) {
+        return project.name;
+      }
+    }
+    return 'None';
+  }
+
   bool get isSaving => _isSaving;
 
   /// Error from the last save attempt, such as being offline, or null.
@@ -145,6 +178,12 @@ class TaskFormViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Puts the task in the project with [projectId], or in none when null.
+  void selectProject(String? projectId) {
+    _projectId = projectId;
+    notifyListeners();
+  }
+
   void selectEstimate(int minutes) {
     _estimatedMinutes = minutes;
     notifyListeners();
@@ -186,10 +225,21 @@ class TaskFormViewModel extends ChangeNotifier {
       description: _description,
       priority: _priority,
       estimatedMinutes: _estimatedMinutes,
+      projectId: _projectId,
       assigneeIds: <String>[user.id],
       recurrence: _isRecurring ? _frequency : null,
       startDate: _startDate,
     );
+  }
+
+  /// Offers no projects when they can't be loaded; a task without a project
+  /// can still be saved, and saving reports any connection problem.
+  static void _ignoreProjectError(Object error) {}
+
+  @override
+  void dispose() {
+    _projectSubscription.cancel();
+    super.dispose();
   }
 
   /// Summary of a monthly schedule starting [from]. Mentions skipped months

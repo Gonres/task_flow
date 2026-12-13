@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../data/repositories/project_repository.dart';
 import '../../../data/repositories/task_repository.dart';
 import '../../../domain/models/task.dart';
 import '../../../domain/models/user.dart';
@@ -8,6 +9,7 @@ import 'estimate_standalone_field.dart';
 import 'frequency_standalone_field.dart';
 import 'new_task_header_panel.dart';
 import 'priority_standalone_field.dart';
+import 'project_standalone_field.dart';
 import 'recurrence_switch.dart';
 import 'start_date_standalone_field.dart';
 
@@ -18,6 +20,7 @@ class NewTaskDialog extends StatefulWidget {
   const new({
     super.key,
     required this.taskRepository,
+    required this.projectRepository,
     required this.user,
     required this.initialDate,
   });
@@ -25,6 +28,7 @@ class NewTaskDialog extends StatefulWidget {
   static const Key titleFieldKey = Key('newTaskTitleField');
 
   final TaskRepository taskRepository;
+  final ProjectRepository projectRepository;
   final User user;
 
   /// Day the task starts on unless the user picks another one.
@@ -38,6 +42,7 @@ class NewTaskDialog extends StatefulWidget {
 class _NewTaskDialogState extends State<NewTaskDialog> {
   late final TaskFormViewModel _viewModel = TaskFormViewModel(
     taskRepository: widget.taskRepository,
+    projectRepository: widget.projectRepository,
     user: widget.user,
     startDate: widget.initialDate,
   );
@@ -170,6 +175,12 @@ class _NewTaskDialogState extends State<NewTaskDialog> {
           minutes: _viewModel.estimatedMinutes,
           options: TaskFormViewModel.estimateOptions,
           onChanged: _viewModel.selectEstimate,
+        ),
+        const Divider(height: 1),
+        ProjectStandaloneField(
+          label: _viewModel.projectLabel,
+          projects: _viewModel.projectOptions,
+          onChanged: _viewModel.selectProject,
         ),
       ],
     );

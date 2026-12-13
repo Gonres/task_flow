@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:task_flow/data/repositories/fake_member_repository.dart';
+import 'package:task_flow/data/repositories/fake_project_repository.dart';
 import 'package:task_flow/data/repositories/fake_task_repository.dart';
 import 'package:task_flow/domain/models/priority.dart';
 import 'package:task_flow/domain/models/recurrence_frequency.dart';
@@ -31,6 +32,7 @@ List<String> _titles(List<ScheduledTask> tasks) {
 TaskFilterViewModel _filter() {
   return TaskFilterViewModel(
     memberRepository: FakeMemberRepository(),
+    projectRepository: FakeProjectRepository(),
     user: const User(id: 'user-1', email: 'a@b.c', name: 'Aisha'),
   );
 }

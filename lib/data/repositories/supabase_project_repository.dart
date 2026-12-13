@@ -13,13 +13,15 @@ class SupabaseProjectRepository implements ProjectRepository {
 
   @override
   Stream<List<Project>> streamProjects() {
-    return _client
-        .from('projects')
-        .stream(primaryKey: <String>['id'])
-        .order('name', ascending: true)
-        .map((List<Map<String, dynamic>> rows) {
-          return rows.map(_toProject).toList();
-        });
+    return translateSupabaseStreamErrors(
+      _client
+          .from('projects')
+          .stream(primaryKey: <String>['id'])
+          .order('name', ascending: true)
+          .map((List<Map<String, dynamic>> rows) {
+            return rows.map(_toProject).toList();
+          }),
+    );
   }
 
   @override

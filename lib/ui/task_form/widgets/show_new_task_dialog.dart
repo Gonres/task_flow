@@ -22,6 +22,7 @@ Future<Task?> showNewTaskDialog(
     builder: (BuildContext sheetContext) {
       return NewTaskDialog(
         taskRepository: RepositoryScope.tasksOf(context),
+        projectRepository: RepositoryScope.projectsOf(context),
         user: user,
         initialDate: initialDate,
       );

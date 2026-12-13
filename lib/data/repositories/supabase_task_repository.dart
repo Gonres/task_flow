@@ -32,11 +32,15 @@ class SupabaseTaskRepository implements TaskRepository {
 
   @override
   Stream<List<TaskStatus>> streamStatuses() {
-    return _client
-        .from('task_statuses')
-        .stream(primaryKey: <String>['id'])
-        .order('sort_order', ascending: true)
-        .map((List<Map<String, dynamic>> rows) => rows.map(_toStatus).toList());
+    return translateSupabaseStreamErrors(
+      _client
+          .from('task_statuses')
+          .stream(primaryKey: <String>['id'])
+          .order('sort_order', ascending: true)
+          .map(
+            (List<Map<String, dynamic>> rows) => rows.map(_toStatus).toList(),
+          ),
+    );
   }
 
   @override
@@ -162,14 +166,16 @@ class SupabaseTaskRepository implements TaskRepository {
 
   @override
   Stream<List<Subtask>> streamSubtasks(String taskId) {
-    return _client
-        .from('subtasks')
-        .stream(primaryKey: <String>['id'])
-        .eq('task_id', taskId)
-        .order('created_at', ascending: true)
-        .map((List<Map<String, dynamic>> rows) {
-          return rows.map(_toSubtask).toList();
-        });
+    return translateSupabaseStreamErrors(
+      _client
+          .from('subtasks')
+          .stream(primaryKey: <String>['id'])
+          .eq('task_id', taskId)
+          .order('created_at', ascending: true)
+          .map((List<Map<String, dynamic>> rows) {
+            return rows.map(_toSubtask).toList();
+          }),
+    );
   }
 
   @override
@@ -200,14 +206,16 @@ class SupabaseTaskRepository implements TaskRepository {
 
   @override
   Stream<List<Comment>> streamComments(String taskId) {
-    return _client
-        .from('comments')
-        .stream(primaryKey: <String>['id'])
-        .eq('task_id', taskId)
-        .order('created_at', ascending: true)
-        .map((List<Map<String, dynamic>> rows) {
-          return rows.map(_toComment).toList();
-        });
+    return translateSupabaseStreamErrors(
+      _client
+          .from('comments')
+          .stream(primaryKey: <String>['id'])
+          .eq('task_id', taskId)
+          .order('created_at', ascending: true)
+          .map((List<Map<String, dynamic>> rows) {
+            return rows.map(_toComment).toList();
+          }),
+    );
   }
 
   /// Inserts the comment; the database fills in the author from the
