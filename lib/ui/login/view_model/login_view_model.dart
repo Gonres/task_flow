@@ -58,7 +58,8 @@ class LoginViewModel extends ChangeNotifier {
   /// Validates the fields and signs in with email and password. Returns the
   /// signed-in user, or null when validation or sign-in failed, in which case
   /// [emailError], [passwordError] or [errorMessage] say why. Returns null
-  /// without doing anything while another sign-in is in progress.
+  /// without doing anything while another sign-in is in progress. Clears
+  /// the entered credentials on success.
   Future<User?> signIn() async {
     if (_isLoading) {
       return null;
@@ -68,9 +69,21 @@ class LoginViewModel extends ChangeNotifier {
       notifyListeners();
       return null;
     }
-    return _run(
+    final User? user = await _run(
       () => _authRepository.signInWithEmail(email: _email, password: _password),
     );
+    if (user != null) {
+      _clearFields();
+    }
+    return user;
+  }
+
+  /// Forgets the entered email and password after a successful sign-in, so
+  /// that the empty form shown after signing out can't sign in with them.
+  void _clearFields() {
+    _email = '';
+    _password = '';
+    _submitted = false;
   }
 
   /// Runs the sign-in [action] with [isLoading] set, and returns its user.

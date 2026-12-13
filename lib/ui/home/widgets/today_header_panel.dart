@@ -1,14 +1,16 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../profile/widgets/profile_button.dart';
 import '../../task_filter/view_model/task_filter_view_model.dart';
 import '../../task_filter/widgets/filter_button.dart';
 import '../../task_filter/widgets/search_button.dart';
 import '../../task_filter/widgets/show_task_filter_dialog.dart';
 import '../view_model/home_view_model.dart';
 
-/// One-line header of the today tab: the month on the left, search and
-/// filters on the right. The day strip below shows the selected day, so the
-/// header doesn't repeat it.
+/// Header of the today tab: the selected weekday and day above the month
+/// on the left, marked "Today" in the primary colour when it is today, and
+/// search, filters and the signed-in user's avatar, which opens the profile,
+/// on the right.
 class TodayHeaderPanel extends StatelessWidget {
   const new({super.key, required this.viewModel});
 
@@ -22,13 +24,29 @@ class TodayHeaderPanel extends StatelessWidget {
     return Row(
       children: <Widget>[
         Expanded(
-          child: Text(
-            viewModel.monthLabel,
-            style: theme.textTheme.titleLarge?.copyWith(
-              fontWeight: FontWeight.w700,
-            ),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              Text(
+                viewModel.dayLabel,
+                style: theme.textTheme.labelLarge?.copyWith(
+                  color: viewModel.isTodaySelected
+                      ? theme.colorScheme.primary
+                      : theme.colorScheme.onSurfaceVariant,
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              Text(
+                viewModel.monthLabel,
+                style: theme.textTheme.titleLarge?.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ],
           ),
         ),
         SearchButton(onPressed: filter.openSearch),
@@ -37,6 +55,8 @@ class TodayHeaderPanel extends StatelessWidget {
           count: filter.filterCount,
           onPressed: () => showTaskFilterDialog(context, filter),
         ),
+        const SizedBox(width: 8),
+        ProfileButton(user: viewModel.user),
       ],
     );
   }

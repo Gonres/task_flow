@@ -12,27 +12,34 @@ import 'data/repositories/fake_project_repository.dart';
 import 'data/repositories/fake_task_repository.dart';
 import 'data/repositories/member_repository.dart';
 import 'data/repositories/project_repository.dart';
+import 'data/repositories/shared_preferences_theme_mode_repository.dart';
 import 'data/repositories/supabase_auth_repository.dart';
 import 'data/repositories/supabase_member_repository.dart';
 import 'data/repositories/supabase_project_repository.dart';
 import 'data/repositories/supabase_task_repository.dart';
 import 'data/repositories/task_repository.dart';
+import 'data/repositories/theme_mode_repository.dart';
 import 'task_flow_app.dart';
 
-/// Locks the app to portrait, because it's designed for phones only, and
-/// starts it with the Supabase backend.
+/// Locks the app to portrait, because it's designed for phones only, loads
+/// the remembered light or dark choice, and starts the app with the
+/// Supabase backend.
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await SystemChrome.setPreferredOrientations(<DeviceOrientation>[
     DeviceOrientation.portraitUp,
   ]);
   final _Repositories repositories = await _createRepositories();
+  final ThemeModeRepository themeModes = SharedPreferencesThemeModeRepository();
+  final ThemeMode? themeMode = await themeModes.getThemeMode();
   runApp(
     TaskFlowApp(
       authRepository: repositories.auth,
       taskRepository: repositories.tasks,
       memberRepository: repositories.members,
       projectRepository: repositories.projects,
+      themeModeRepository: themeModes,
+      initialThemeMode: themeMode ?? ThemeMode.system,
     ),
   );
 }

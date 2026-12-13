@@ -95,6 +95,8 @@ void main() {
 
   test('starts on today with to-do filter and today tab', () async {
     expect(viewModel.selectedDate, _today);
+    expect(viewModel.isTodaySelected, isTrue);
+    expect(viewModel.dayLabel, 'Today · Thursday, 12');
     expect(viewModel.monthLabel, 'March');
     expect(viewModel.selectedStatusId, 'to-do');
     expect(viewModel.selectedTab, HomeTab.today);
@@ -138,6 +140,8 @@ void main() {
     await pumpEventQueue();
 
     expect(viewModel.selectedDate, DateTime(2026, 3, 13));
+    expect(viewModel.isTodaySelected, isFalse);
+    expect(viewModel.dayLabel, 'Friday, 13');
     expect(_titles(viewModel.visibleTasks), <String>['Friday task']);
   });
 

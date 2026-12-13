@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../domain/models/scheduled_task.dart';
 import '../../core/format/format_long_date.dart';
+import '../../core/theme/color_from_hex.dart';
 import '../../core/widgets/task_tile.dart';
 import '../../task_detail/widgets/open_task_detail_screen.dart';
 import '../view_model/calendar_view_model.dart';
@@ -55,13 +56,18 @@ class CalendarTaskList extends StatelessWidget {
     );
   }
 
-  /// Returns the cards of [day], or a short note when it has none.
+  /// Returns the cards of [day], or a short note when it has none. Says
+  /// nothing about an empty day until the tasks have loaded, because it may
+  /// not be empty.
   List<Widget> _buildTasks(
     BuildContext context,
     DateTime day,
     TextStyle? mutedStyle,
   ) {
     final List<ScheduledTask> tasks = viewModel.tasksOn(day);
+    if (tasks.isEmpty && !viewModel.hasLoadedTasks) {
+      return const <Widget>[];
+    }
     if (tasks.isEmpty) {
       return <Widget>[
         Padding(
@@ -82,6 +88,9 @@ class CalendarTaskList extends StatelessWidget {
               scheduled.task.projectId,
             ),
             typeName: viewModel.filterViewModel.typeName(scheduled.task.typeId),
+            accentColor: colorFromHex(
+              viewModel.filterViewModel.typeColorHex(scheduled.task.typeId),
+            ),
             onTap: () => openTaskDetailScreen(
               context,
               scheduled: scheduled,

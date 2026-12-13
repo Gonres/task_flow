@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../domain/models/scheduled_task.dart';
+import '../../core/theme/color_from_hex.dart';
 import '../../core/widgets/task_tile.dart';
 import '../../task_detail/widgets/open_task_detail_screen.dart';
 import '../view_model/backlog_view_model.dart';
@@ -90,6 +91,9 @@ class BacklogTaskList extends StatelessWidget {
           scheduled.task.projectId,
         ),
         typeName: viewModel.filterViewModel.typeName(scheduled.task.typeId),
+        accentColor: colorFromHex(
+          viewModel.filterViewModel.typeColorHex(scheduled.task.typeId),
+        ),
         scheduleNote: viewModel.scheduleNote(scheduled),
         onTap: () => openTaskDetailScreen(
           context,

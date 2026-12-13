@@ -63,24 +63,29 @@ class CalendarViewModel extends ChangeNotifier {
   DateTime get selectedDate => _selectedDate;
   bool get isLoading => _isLoading;
 
+  /// Whether the visible days' tasks are known, so that an empty day can be
+  /// called empty rather than not loaded yet.
+  bool get hasLoadedTasks => !_isLoading && _loadError == null;
+
   /// Why the tasks couldn't be loaded, or null.
   String? get loadError => _loadError;
 
-  /// What the calendar shows, such as "March 2026", "9 – 15 March 2026" or
-  /// "Thursday, 12 March".
+  /// What the calendar shows, such as "March", "9 – 15 March" or "Thursday,
+  /// 12 March". The year is added only outside the current one, such as
+  /// "January 2027", because it rarely needs saying.
   String get title {
     switch (_mode) {
       case CalendarMode.day:
-        return formatLongDate(_selectedDate);
+        return _withYear(formatLongDate(_selectedDate), _selectedDate);
       case CalendarMode.week:
         final List<DateTime> days = visibleDays;
         return _formatSpan(days.first, days.last);
       case CalendarMode.month:
-        return '${monthNames[_selectedDate.month - 1]} ${_selectedDate.year}';
+        return _withYear(monthNames[_selectedDate.month - 1], _selectedDate);
     }
   }
 
-  /// Days whose tasks are loaded: the selected day, its week from Monday to
+  /// Days the calendar lists: the selected day, its week from Monday to
   /// Sunday, or the full weeks covering its month, as the month grid shows
   /// them.
   List<DateTime> get visibleDays {
@@ -104,6 +109,14 @@ class CalendarViewModel extends ChangeNotifier {
         return _daysFrom(start, daysBetween(start, end) + 1);
     }
   }
+
+  /// Monday to Sunday of the selected day's week, for the strip above the
+  /// day view.
+  List<DateTime> get selectedWeek => _daysFrom(_mondayOf(_selectedDate), 7);
+
+  /// Whether today is among the shown days, so that the header offers a way
+  /// back only when it isn't.
+  bool get isShowingToday => visibleDays.contains(_today);
 
   /// Whether [date] belongs to the selected day's month, so that the month
   /// grid can dim the days of neighbouring months.
@@ -186,11 +199,11 @@ class CalendarViewModel extends ChangeNotifier {
     super.dispose();
   }
 
-  /// Subscribes to the tasks of [visibleDays], unless that range is already
-  /// loaded, so that selecting a day within the shown week or month doesn't
-  /// reload anything.
+  /// Subscribes to the tasks of the days to load, unless that range is
+  /// already loaded, so that selecting a day within the shown week or month
+  /// doesn't reload anything.
   void _listenToVisibleDays() {
-    final List<DateTime> days = visibleDays;
+    final List<DateTime> days = _daysToLoad;
     if (days.first == _loadedFirst && days.last == _loadedLast) {
       return;
     }
@@ -202,6 +215,12 @@ class CalendarViewModel extends ChangeNotifier {
     _taskSubscription = _taskRepository
         .streamScheduledTasksBetween(first: days.first, last: days.last)
         .listen(_onTasks, onError: _onLoadError);
+  }
+
+  /// The shown days, or the whole week in the day view, so that the strip
+  /// above it can mark which days have tasks.
+  List<DateTime> get _daysToLoad {
+    return _mode == CalendarMode.day ? selectedWeek : visibleDays;
   }
 
   void _onTasks(List<ScheduledTask> tasks) {
@@ -256,14 +275,24 @@ class CalendarViewModel extends ChangeNotifier {
     return List<DateTime>.generate(count, (int i) => _addDays(start, i));
   }
 
-  /// Formats a week such as "9 – 15 March 2026", naming both months when the
-  /// week spans two, such as "30 March – 5 April 2026".
-  static String _formatSpan(DateTime first, DateTime last) {
-    final String lastPart =
-        '${last.day} ${monthNames[last.month - 1]} ${last.year}';
-    if (first.month == last.month) {
-      return '${first.day} – $lastPart';
+  /// Formats a week such as "9 – 15 March", naming both months when the
+  /// week spans two, such as "30 March – 5 April", and both years when it
+  /// spans two.
+  String _formatSpan(DateTime first, DateTime last) {
+    final String firstPart = '${first.day} ${monthNames[first.month - 1]}';
+    final String lastPart = '${last.day} ${monthNames[last.month - 1]}';
+    if (first.year != last.year) {
+      return '$firstPart ${first.year} – $lastPart ${last.year}';
     }
-    return '${first.day} ${monthNames[first.month - 1]} – $lastPart';
+    if (first.month == last.month) {
+      return _withYear('${first.day} – $lastPart', last);
+    }
+    return _withYear('$firstPart – $lastPart', last);
+  }
+
+  /// Returns [label] with the year of [date] added when that isn't the
+  /// current year.
+  String _withYear(String label, DateTime date) {
+    return date.year == _today.year ? label : '$label ${date.year}';
   }
 }

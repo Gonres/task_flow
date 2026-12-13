@@ -43,6 +43,17 @@ class SupabaseAuthRepository implements AuthRepository {
     }
   }
 
+  /// Ends the session on this device. Throws an `AuthException` when the
+  /// server can't be reached.
+  @override
+  Future<void> signOut() async {
+    try {
+      await _auth.signOut();
+    } on AuthRetryableFetchException {
+      throw const AuthException(_offlineMessage);
+    }
+  }
+
   /// Signs out again and throws an `AuthException` when an admin removed the
   /// member with [userId] from the team, because the database no longer
   /// shows them any team data. Lets sign-in through when the profile can't

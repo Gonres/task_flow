@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'repository_exception.dart';
@@ -17,10 +19,27 @@ Future<T> translateSupabaseErrors<T>(Future<T> Function() request) async {
 /// Returns [stream] with Supabase failures turned into
 /// `RepositoryException`s, like [translateSupabaseErrors] does for single
 /// requests, so that live lists fail with a message the screen can show.
+/// Drops the errors of the live-update channel, such as a slow first
+/// connection: the list has already loaded, and Supabase reconnects and
+/// reloads it on its own, so reporting them would only show a false
+/// "can't reach the server" over data that is there.
 Stream<T> translateSupabaseStreamErrors<T>(Stream<T> stream) {
-  return stream.handleError((Object error) {
-    throw _translate(error);
-  });
+  return stream.transform(
+    StreamTransformer<T, T>.fromHandlers(handleError: _forwardTranslated),
+  );
+}
+
+/// Passes [error] on as a `RepositoryException`, unless it only says that
+/// live updates are briefly unavailable.
+void _forwardTranslated<T>(
+  Object error,
+  StackTrace stackTrace,
+  EventSink<T> sink,
+) {
+  if (error is RealtimeSubscribeException) {
+    return;
+  }
+  sink.addError(_translate(error), stackTrace);
 }
 
 const String _offlineMessage =

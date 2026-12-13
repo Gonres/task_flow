@@ -4,6 +4,7 @@ import '../../../domain/models/escalation.dart';
 import '../../../domain/models/scheduled_task.dart';
 import '../../../domain/models/task_status.dart';
 import '../../core/format/format_escalation_note.dart';
+import '../../core/theme/color_from_hex.dart';
 import '../../core/widgets/show_status_picker_dialog.dart';
 import '../../core/widgets/task_tile.dart';
 import '../../core/widgets/tasks_load_error_placeholder.dart';
@@ -63,6 +64,9 @@ class TaskList extends StatelessWidget {
             scheduled.task.projectId,
           ),
           typeName: viewModel.filterViewModel.typeName(scheduled.task.typeId),
+          accentColor: colorFromHex(
+            viewModel.filterViewModel.typeColorHex(scheduled.task.typeId),
+          ),
           escalationNote: escalation?.toDate == scheduled.occurrence.date
               ? formatEscalationNote(escalation!)
               : null,

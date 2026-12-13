@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Top bar of the task sheet: close on the left, [title] in the middle and
+/// Top bar of the task form: close on the left, [title] in the middle and
 /// Save on the right. Shows a spinner instead of Save while
 /// [isSaving].
 class TaskFormHeaderPanel extends StatelessWidget {

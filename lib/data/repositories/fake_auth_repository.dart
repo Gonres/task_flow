@@ -38,4 +38,10 @@ class FakeAuthRepository implements AuthRepository {
     await Future<void>.delayed(delay);
     return User(id: 'user-2', email: email, name: name);
   }
+
+  /// Does nothing but wait, because the fake keeps no session.
+  @override
+  Future<void> signOut() async {
+    await Future<void>.delayed(delay);
+  }
 }

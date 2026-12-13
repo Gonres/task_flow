@@ -19,12 +19,12 @@ class FilterButton extends StatelessWidget {
       key: buttonKey,
       onPressed: onPressed,
       tooltip: 'Filter tasks',
-      iconSize: 28,
+      iconSize: 24,
       style: IconButton.styleFrom(
         backgroundColor: count > 0
             ? theme.colorScheme.primaryContainer
             : theme.colorScheme.surfaceContainerHigh,
-        fixedSize: const Size.square(56),
+        fixedSize: const Size.square(44),
       ),
       icon: Badge(
         isLabelVisible: count > 0,

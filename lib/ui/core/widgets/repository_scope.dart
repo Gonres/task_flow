@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../data/repositories/auth_repository.dart';
 import '../../../data/repositories/member_repository.dart';
 import '../../../data/repositories/project_repository.dart';
 import '../../../data/repositories/task_repository.dart';
@@ -12,15 +13,21 @@ import '../../../data/repositories/task_repository.dart';
 class RepositoryScope extends InheritedWidget {
   const new({
     super.key,
+    required this.authRepository,
     required this.taskRepository,
     required this.memberRepository,
     required this.projectRepository,
     required super.child,
   });
 
+  final AuthRepository authRepository;
   final TaskRepository taskRepository;
   final MemberRepository memberRepository;
   final ProjectRepository projectRepository;
+
+  static AuthRepository authOf(BuildContext context) {
+    return _of(context).authRepository;
+  }
 
   static TaskRepository tasksOf(BuildContext context) {
     return _of(context).taskRepository;
@@ -45,7 +52,8 @@ class RepositoryScope extends InheritedWidget {
 
   @override
   bool updateShouldNotify(RepositoryScope oldWidget) {
-    return taskRepository != oldWidget.taskRepository ||
+    return authRepository != oldWidget.authRepository ||
+        taskRepository != oldWidget.taskRepository ||
         memberRepository != oldWidget.memberRepository ||
         projectRepository != oldWidget.projectRepository;
   }

@@ -20,4 +20,8 @@ abstract class AuthRepository {
     required String email,
     required String password,
   });
+
+  /// Signs the current user out, so that the next start needs their
+  /// password again.
+  Future<void> signOut();
 }

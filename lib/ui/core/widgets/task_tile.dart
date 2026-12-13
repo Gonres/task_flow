@@ -11,7 +11,9 @@ import '../../core/theme/priority_color.dart';
 /// recurring tasks, how often it repeats. Tasks moved by the end-of-day rule
 /// show an arrow before the priority and [escalationNote] under the title.
 /// Finished tasks have their title struck through. [scheduleNote] says when
-/// the task is scheduled, for lists that mix days.
+/// the task is scheduled, for lists that mix days. A task with a type gets
+/// a stripe on its left edge and a light tint in [accentColor], so that the
+/// kinds of work stand apart at a glance.
 class TaskTile extends StatelessWidget {
   const new({
     super.key,
@@ -21,6 +23,7 @@ class TaskTile extends StatelessWidget {
     this.typeName,
     this.escalationNote,
     this.scheduleNote,
+    this.accentColor,
     required this.onTap,
     this.onLongPress,
   });
@@ -43,6 +46,9 @@ class TaskTile extends StatelessWidget {
   /// When the task is scheduled, such as "Tomorrow · In Progress", or null
   /// when the list already shows the day.
   final String? scheduleNote;
+
+  /// Colour of the task's type, or null for a plain card.
+  final Color? accentColor;
   final VoidCallback onTap;
 
   /// Opens a quick action, or null when the list offers none.
@@ -63,8 +69,16 @@ class TaskTile extends StatelessWidget {
       typeName,
     ].whereType<String>().join(' · ');
 
+    final Color? accent = accentColor;
+
     return Material(
-      color: theme.colorScheme.surface,
+      color: accent == null
+          ? theme.colorScheme.surface
+          : Color.alphaBlend(
+              accent.withValues(alpha: 0.08),
+              theme.colorScheme.surface,
+            ),
+      clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
         side: BorderSide(color: theme.colorScheme.outlineVariant),
@@ -75,88 +89,116 @@ class TaskTile extends StatelessWidget {
         customBorder: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(16),
         ),
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              if (projectAndType.isNotEmpty) ...<Widget>[
-                Text(projectAndType, style: metaStyle),
-                const SizedBox(height: 4),
-              ],
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  Expanded(
-                    child: Text(
-                      task.title,
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        decoration: isDone ? TextDecoration.lineThrough : null,
-                        color: isDone ? muted : null,
+        child: _withStripe(
+          accent,
+          Padding(
+            padding: EdgeInsets.fromLTRB(accent == null ? 16 : 20, 16, 16, 16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                if (projectAndType.isNotEmpty) ...<Widget>[
+                  Text(projectAndType, style: metaStyle),
+                  const SizedBox(height: 4),
+                ],
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Expanded(
+                      child: Text(
+                        task.title,
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          decoration: isDone
+                              ? TextDecoration.lineThrough
+                              : null,
+                          color: isDone ? muted : null,
+                        ),
                       ),
                     ),
-                  ),
-                  const SizedBox(width: 12),
-                  Text(
-                    note == null
-                        ? formatPriority(task.priority)
-                        : '↑ ${formatPriority(task.priority)}',
-                    style: theme.textTheme.labelMedium?.copyWith(
-                      color: priorityTint,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ],
-              ),
-              if (note != null) ...<Widget>[
-                const SizedBox(height: 6),
-                Text(
-                  note,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: priorityColor(Priority.medium, theme.brightness),
-                  ),
-                ),
-              ],
-              const SizedBox(height: 10),
-              Row(
-                children: <Widget>[
-                  Icon(Icons.schedule_rounded, size: 16, color: muted),
-                  const SizedBox(width: 4),
-                  Text(formatMinutes(task.estimatedMinutes), style: metaStyle),
-                  if (scheduleNote != null) ...<Widget>[
-                    const SizedBox(width: 16),
-                    Icon(Icons.event_rounded, size: 16, color: muted),
-                    const SizedBox(width: 4),
-                    Flexible(
-                      child: Text(
-                        scheduleNote!,
-                        style: metaStyle,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+                    const SizedBox(width: 12),
+                    Text(
+                      note == null
+                          ? formatPriority(task.priority)
+                          : '↑ ${formatPriority(task.priority)}',
+                      style: theme.textTheme.labelMedium?.copyWith(
+                        color: priorityTint,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                   ],
-                  if (recurrence != null) ...<Widget>[
-                    const SizedBox(width: 16),
-                    Icon(
-                      Icons.repeat_rounded,
-                      size: 16,
-                      color: theme.colorScheme.primary,
+                ),
+                if (note != null) ...<Widget>[
+                  const SizedBox(height: 6),
+                  Text(
+                    note,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: priorityColor(Priority.medium, theme.brightness),
                     ),
+                  ),
+                ],
+                const SizedBox(height: 10),
+                Row(
+                  children: <Widget>[
+                    Icon(Icons.schedule_rounded, size: 16, color: muted),
                     const SizedBox(width: 4),
                     Text(
-                      _recurrenceLabel(recurrence),
-                      style: metaStyle?.copyWith(
+                      formatMinutes(task.estimatedMinutes),
+                      style: metaStyle,
+                    ),
+                    if (scheduleNote != null) ...<Widget>[
+                      const SizedBox(width: 16),
+                      Icon(Icons.event_rounded, size: 16, color: muted),
+                      const SizedBox(width: 4),
+                      Flexible(
+                        child: Text(
+                          scheduleNote!,
+                          style: metaStyle,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
+                    if (recurrence != null) ...<Widget>[
+                      const SizedBox(width: 16),
+                      Icon(
+                        Icons.repeat_rounded,
+                        size: 16,
                         color: theme.colorScheme.primary,
                       ),
-                    ),
+                      const SizedBox(width: 4),
+                      Text(
+                        _recurrenceLabel(recurrence),
+                        style: metaStyle?.copyWith(
+                          color: theme.colorScheme.primary,
+                        ),
+                      ),
+                    ],
                   ],
-                ],
-              ),
-            ],
+                ),
+              ],
+            ),
           ),
         ),
       ),
+    );
+  }
+
+  /// Returns [content] with a stripe of [accent] along its left edge, or
+  /// [content] alone when there is no accent.
+  static Widget _withStripe(Color? accent, Widget content) {
+    if (accent == null) {
+      return content;
+    }
+    return Stack(
+      children: <Widget>[
+        content,
+        Positioned(
+          left: 0,
+          top: 0,
+          bottom: 0,
+          width: 4,
+          child: ColoredBox(color: accent),
+        ),
+      ],
     );
   }
 }

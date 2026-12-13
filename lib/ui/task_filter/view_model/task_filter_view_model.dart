@@ -106,6 +106,17 @@ class TaskFilterViewModel extends ChangeNotifier {
     return null;
   }
 
+  /// Colour of the task type with [typeId] as `#RRGGBB`, or null when there
+  /// is none or it isn't loaded yet, for the accent on task cards.
+  String? typeColorHex(String? typeId) {
+    for (final TaskType type in _types) {
+      if (type.id == typeId) {
+        return type.colorHex;
+      }
+    }
+    return null;
+  }
+
   /// Label of the assignee criterion: "My tasks" for the signed-in user,
   /// otherwise the member's name, or null when there is none.
   String? get assigneeLabel {

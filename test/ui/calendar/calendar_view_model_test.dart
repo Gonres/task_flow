@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:task_flow/data/repositories/fake_member_repository.dart';
 import 'package:task_flow/data/repositories/fake_project_repository.dart';
 import 'package:task_flow/data/repositories/fake_task_repository.dart';
+import 'package:task_flow/data/repositories/repository_exception.dart';
 import 'package:task_flow/domain/models/priority.dart';
 import 'package:task_flow/domain/models/recurrence_frequency.dart';
 import 'package:task_flow/domain/models/scheduled_task.dart';
@@ -26,6 +27,19 @@ TaskDraft _draft(String title, DateTime day, {RecurrenceFrequency? every}) {
 
 List<String> _titles(List<ScheduledTask> tasks) {
   return tasks.map((ScheduledTask s) => s.task.title).toList();
+}
+
+/// Repository whose calendar tasks fail to load, like Supabase offline.
+class _OfflineRepository extends FakeTaskRepository {
+  @override
+  Stream<List<ScheduledTask>> streamScheduledTasksBetween({
+    required DateTime first,
+    required DateTime last,
+  }) {
+    return Stream<List<ScheduledTask>>.error(
+      const RepositoryException('Can’t reach the server.'),
+    );
+  }
 }
 
 /// A filter without criteria for the signed-in user.
@@ -57,15 +71,36 @@ void main() {
 
   test('starts on the current week from Monday to Sunday', () {
     expect(viewModel.mode, CalendarMode.week);
-    expect(viewModel.title, '9 – 15 March 2026');
+    expect(viewModel.title, '9 – 15 March');
     expect(viewModel.visibleDays.first, DateTime(2026, 3, 9));
     expect(viewModel.visibleDays.last, DateTime(2026, 3, 15));
+  });
+
+  test('day view loads its whole week for the strip of dots', () async {
+    await repository.createTask(_draft('Demo', DateTime(2026, 3, 14)));
+    viewModel.selectMode(CalendarMode.day);
+    await pumpEventQueue();
+
+    expect(viewModel.visibleDays, <DateTime>[_today]);
+    expect(viewModel.selectedWeek.first, DateTime(2026, 3, 9));
+    expect(viewModel.selectedWeek.last, DateTime(2026, 3, 15));
+    expect(_titles(viewModel.tasksOn(DateTime(2026, 3, 14))), <String>['Demo']);
+  });
+
+  test('knows whether today is in view', () {
+    expect(viewModel.isShowingToday, isTrue);
+
+    viewModel.showNext();
+    expect(viewModel.isShowingToday, isFalse);
+
+    viewModel.showToday();
+    expect(viewModel.isShowingToday, isTrue);
   });
 
   test('month mode covers full weeks around the month', () {
     viewModel.selectMode(CalendarMode.month);
 
-    expect(viewModel.title, 'March 2026');
+    expect(viewModel.title, 'March');
     expect(viewModel.visibleDays.first, DateTime(2026, 2, 23));
     expect(viewModel.visibleDays.last, DateTime(2026, 4, 5));
     expect(viewModel.visibleDays.length % 7, 0);
@@ -79,7 +114,7 @@ void main() {
 
     viewModel.selectMode(CalendarMode.week);
     viewModel.showPrevious();
-    expect(viewModel.title, '2 – 8 March 2026');
+    expect(viewModel.title, '2 – 8 March');
 
     viewModel
       ..selectDate(DateTime(2026, 1, 31))
@@ -93,7 +128,22 @@ void main() {
 
   test('names both months for a week across two', () {
     viewModel.selectDate(DateTime(2026, 4, 2));
-    expect(viewModel.title, '30 March – 5 April 2026');
+    expect(viewModel.title, '30 March – 5 April');
+  });
+
+  test('adds the year only outside the current one', () {
+    viewModel
+      ..selectDate(DateTime(2027, 1, 14))
+      ..selectMode(CalendarMode.month);
+    expect(viewModel.title, 'January 2027');
+
+    viewModel.selectMode(CalendarMode.day);
+    expect(viewModel.title, 'Thursday, 14 January 2027');
+
+    viewModel
+      ..selectDate(DateTime(2026, 12, 30))
+      ..selectMode(CalendarMode.week);
+    expect(viewModel.title, '28 December 2026 – 3 January 2027');
   });
 
   test('shows the tasks of each visible day, recurring ones too', () async {
@@ -139,5 +189,22 @@ void main() {
     );
     await pumpEventQueue();
     expect(_titles(viewModel.tasksOn(_today)), <String>['Standup']);
+  });
+
+  test('knows the tasks are loaded only after they arrive', () async {
+    final CalendarViewModel fresh = CalendarViewModel(
+      taskRepository: _OfflineRepository(),
+      filterViewModel: _filter(),
+      user: const User(id: 'user-1', email: 'a@b.c', name: 'Aisha'),
+      today: _today,
+    );
+    expect(viewModel.hasLoadedTasks, isTrue);
+
+    await pumpEventQueue();
+
+    expect(fresh.hasLoadedTasks, isFalse);
+    expect(fresh.loadError, 'Can’t reach the server.');
+    expect(fresh.visibleDays, hasLength(7));
+    fresh.dispose();
   });
 }

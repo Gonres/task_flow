@@ -4,14 +4,18 @@ import 'package:task_flow/data/repositories/fake_auth_repository.dart';
 import 'package:task_flow/data/repositories/fake_member_repository.dart';
 import 'package:task_flow/data/repositories/fake_project_repository.dart';
 import 'package:task_flow/data/repositories/fake_task_repository.dart';
+import 'package:task_flow/data/repositories/repository_exception.dart';
 import 'package:task_flow/domain/models/priority.dart';
 import 'package:task_flow/domain/models/project.dart';
 import 'package:task_flow/domain/models/recurrence_frequency.dart';
+import 'package:task_flow/domain/models/scheduled_task.dart';
 import 'package:task_flow/domain/models/task.dart';
 import 'package:task_flow/domain/models/task_draft.dart';
 import 'package:task_flow/task_flow_app.dart';
 import 'package:task_flow/ui/backlog/widgets/backlog_small_pane.dart';
 import 'package:task_flow/ui/backlog/widgets/backlog_task_list.dart';
+import 'package:task_flow/ui/calendar/widgets/calendar_header_panel.dart';
+import 'package:task_flow/ui/calendar/widgets/calendar_week_strip_panel.dart';
 import 'package:task_flow/ui/calendar/widgets/month_day_tile.dart';
 import 'package:task_flow/ui/core/widgets/name_dialog.dart';
 import 'package:task_flow/ui/core/widgets/task_tile.dart';
@@ -21,6 +25,8 @@ import 'package:task_flow/ui/home/widgets/home_screen.dart';
 import 'package:task_flow/ui/home/widgets/status_filter_tile.dart';
 import 'package:task_flow/ui/login/widgets/login_form_panel.dart';
 import 'package:task_flow/ui/login/widgets/sign_up_prompt_panel.dart';
+import 'package:task_flow/ui/profile/widgets/profile_button.dart';
+import 'package:task_flow/ui/profile/widgets/profile_dialog.dart';
 import 'package:task_flow/ui/sign_up/widgets/sign_up_form_panel.dart';
 import 'package:task_flow/ui/task_detail/widgets/task_detail_screen.dart';
 import 'package:task_flow/ui/task_filter/widgets/filter_button.dart';
@@ -190,7 +196,47 @@ void main() {
     expect(find.text('Fix login'), findsOneWidget);
   });
 
-  testWidgets('the + button creates a task through the new task sheet', (
+  testWidgets('the profile switches to dark mode and signs out', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      TaskFlowApp(
+        authRepository: FakeAuthRepository(delay: Duration.zero),
+        taskRepository: FakeTaskRepository(),
+        memberRepository: FakeMemberRepository(),
+        projectRepository: FakeProjectRepository(),
+      ),
+    );
+    await tester.enterText(
+      find.byKey(LoginFormPanel.emailFieldKey),
+      'aisha@taskflow.app',
+    );
+    await tester.enterText(
+      find.byKey(LoginFormPanel.passwordFieldKey),
+      'password123',
+    );
+    await tester.tap(find.byKey(LoginFormPanel.signInButtonKey));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(ProfileButton.buttonKey));
+    await tester.pumpAndSettle();
+    expect(find.text('Aisha Khan'), findsOneWidget);
+    expect(find.text('aisha@taskflow.app · Admin'), findsOneWidget);
+
+    await tester.tap(find.text('Dark'));
+    await tester.pumpAndSettle();
+    expect(
+      Theme.of(tester.element(find.text('Appearance'))).brightness,
+      Brightness.dark,
+    );
+
+    await tester.tap(find.byKey(ProfileDialog.signOutButtonKey));
+    await tester.pumpAndSettle();
+    expect(find.text('Welcome back'), findsOneWidget);
+    expect(find.byType(HomeScreen), findsNothing);
+  });
+
+  testWidgets('the + button creates a task on the new task screen', (
     WidgetTester tester,
   ) async {
     final FakeTaskRepository tasks = FakeTaskRepository();
@@ -388,6 +434,65 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(MonthDayTile), findsWidgets);
     expect(find.text('Plan sprint'), findsOneWidget);
+
+    // The day view shows the week above the day's tasks.
+    await tester.tap(find.text('Day'));
+    await tester.pumpAndSettle();
+    expect(find.byType(CalendarWeekStripPanel), findsOneWidget);
+    expect(find.byKey(CalendarHeaderPanel.todayButtonKey), findsNothing);
+    await tester.tap(find.byKey(CalendarHeaderPanel.nextButtonKey));
+    await tester.pumpAndSettle();
+    expect(find.byKey(CalendarHeaderPanel.todayButtonKey), findsOneWidget);
+    await tester.tap(find.byKey(CalendarHeaderPanel.todayButtonKey));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Month'));
+    await tester.pumpAndSettle();
+
+    // Tapping the title jumps to a month picked from the date picker.
+    final int nextYear = DateTime.now().year + 1;
+    await tester.tap(find.byKey(CalendarHeaderPanel.titleButtonKey));
+    await tester.pumpAndSettle();
+    expect(find.text('Go to month'), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.edit_outlined));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).last, '01/15/$nextYear');
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+    expect(find.text('January $nextYear'), findsOneWidget);
+  });
+
+  testWidgets('the calendar still shows its days when tasks fail to load', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      TaskFlowApp(
+        authRepository: FakeAuthRepository(delay: Duration.zero),
+        taskRepository: _OfflineCalendarRepository(),
+        memberRepository: FakeMemberRepository(),
+        projectRepository: FakeProjectRepository(),
+      ),
+    );
+    await tester.enterText(
+      find.byKey(LoginFormPanel.emailFieldKey),
+      'aisha@taskflow.app',
+    );
+    await tester.enterText(
+      find.byKey(LoginFormPanel.passwordFieldKey),
+      'password123',
+    );
+    await tester.tap(find.byKey(LoginFormPanel.signInButtonKey));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Calendar'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Can’t reach the server.'), findsOneWidget);
+    expect(find.textContaining('Today · '), findsOneWidget);
+    expect(find.text('No tasks'), findsNothing);
+
+    await tester.tap(find.text('Month'));
+    await tester.pumpAndSettle();
+    expect(find.byType(MonthDayTile), findsWidgets);
   });
 
   testWidgets('search and filters narrow the board and can be cleared', (
@@ -674,4 +779,17 @@ void main() {
     expect(find.byType(TaskDetailScreen), findsNothing);
     expect(find.byType(TaskTile), findsNothing);
   });
+}
+
+/// Repository whose calendar tasks fail to load, like Supabase offline.
+class _OfflineCalendarRepository extends FakeTaskRepository {
+  @override
+  Stream<List<ScheduledTask>> streamScheduledTasksBetween({
+    required DateTime first,
+    required DateTime last,
+  }) {
+    return Stream<List<ScheduledTask>>.error(
+      const RepositoryException('Can’t reach the server.'),
+    );
+  }
 }

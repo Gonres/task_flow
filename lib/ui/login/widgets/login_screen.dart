@@ -10,6 +10,9 @@ import 'login_small_pane.dart';
 class LoginScreen extends StatelessWidget {
   const new({super.key, required this.viewModel});
 
+  /// Route that signing out returns to.
+  static const String routeName = '/login';
+
   final LoginViewModel viewModel;
 
   @override

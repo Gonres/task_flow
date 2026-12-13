@@ -16,7 +16,7 @@ import '../../../domain/models/workload.dart';
 import '../../../domain/services/date_only.dart';
 import '../../../domain/services/progress_of.dart';
 import '../../../domain/services/workload_by_member.dart';
-import '../../core/format/format_minutes.dart';
+import '../../core/format/format_workload.dart';
 import '../../core/run_guarded.dart';
 import 'team_section.dart';
 
@@ -142,16 +142,7 @@ class TeamViewModel extends ChangeNotifier {
 
   /// The workload of [member] in words, such as "3 open tasks · 4h 30m
   /// this week", for oversight of who has too much (UC-10).
-  String workloadLabel(User member) {
-    final Workload workload = workloadOf(member);
-    if (workload.taskCount == 0) {
-      return 'No open tasks this week';
-    }
-    final String tasks = workload.taskCount == 1
-        ? '1 open task'
-        : '${workload.taskCount} open tasks';
-    return '$tasks · ${formatMinutes(workload.minutes)} this week';
-  }
+  String workloadLabel(User member) => formatWorkload(workloadOf(member));
 
   /// Whether the signed-in user is an admin, according to the member list,
   /// because sign-in alone doesn't know the role.

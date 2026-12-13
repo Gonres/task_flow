@@ -1,16 +1,19 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/widgets/tasks_load_error_placeholder.dart';
+import '../../core/widgets/load_error_panel.dart';
 import '../../task_filter/widgets/task_filter_bar_panel.dart';
 import '../view_model/calendar_mode.dart';
 import '../view_model/calendar_view_model.dart';
 import 'calendar_header_panel.dart';
 import 'calendar_task_list.dart';
+import 'calendar_week_strip_panel.dart';
 import 'month_grid_panel.dart';
 
 /// Calendar tab for phones (M-03): the header with the mode switch, then the
-/// selected day's tasks, the week's tasks day by day, or the month grid with
-/// the selected day's tasks below it.
+/// selected day's tasks under a strip of its week, the week's tasks day by day, or the month grid with
+/// the selected day's tasks below it. The days show even while the tasks
+/// load or can't be loaded, with a thin bar or a banner saying so, because
+/// the calendar itself doesn't depend on them.
 class CalendarSmallPane extends StatelessWidget {
   const new({super.key, required this.viewModel});
 
@@ -27,16 +30,22 @@ class CalendarSmallPane extends StatelessWidget {
         CalendarHeaderPanel(viewModel: viewModel),
         const SizedBox(height: 12),
         TaskFilterBarPanel(viewModel: viewModel.filterViewModel),
-        const SizedBox(height: 8),
-        if (loadError != null)
-          TasksLoadErrorPlaceholder(message: loadError)
-        else if (viewModel.isLoading)
-          const Padding(
-            padding: EdgeInsets.all(32),
-            child: Center(child: CircularProgressIndicator()),
-          )
-        else
-          ..._buildMode(),
+        // Reserves the bar's height, so that the calendar doesn't jump when
+        // loading starts or ends.
+        SizedBox(
+          height: 8,
+          child: viewModel.isLoading
+              ? const Align(
+                  alignment: Alignment.topCenter,
+                  child: LinearProgressIndicator(minHeight: 2),
+                )
+              : null,
+        ),
+        if (loadError != null) ...<Widget>[
+          LoadErrorPanel(message: loadError),
+          const SizedBox(height: 8),
+        ],
+        ..._buildMode(),
       ],
     );
   }
@@ -46,6 +55,8 @@ class CalendarSmallPane extends StatelessWidget {
     switch (viewModel.mode) {
       case CalendarMode.day:
         return <Widget>[
+          CalendarWeekStripPanel(viewModel: viewModel),
+          const Divider(height: 24),
           CalendarTaskList(
             viewModel: viewModel,
             days: viewModel.visibleDays,

@@ -47,6 +47,16 @@ void main() {
     expect(viewModel.errorMessage, isNull);
   });
 
+  test('forgets the credentials after signing in', () async {
+    viewModel.onEmailChanged('aisha@taskflow.app');
+    viewModel.onPasswordChanged('password123');
+    expect(await viewModel.signIn(), isNotNull);
+
+    expect(viewModel.emailError, isNull);
+    expect(await viewModel.signIn(), isNull);
+    expect(viewModel.emailError, 'Enter your email');
+  });
+
   test('editing a field clears the error message', () async {
     viewModel.onEmailChanged('aisha@taskflow.app');
     viewModel.onPasswordChanged('wrong');

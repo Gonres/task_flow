@@ -16,10 +16,10 @@ class SearchButton extends StatelessWidget {
       key: buttonKey,
       onPressed: onPressed,
       tooltip: 'Search',
-      iconSize: 28,
+      iconSize: 24,
       style: IconButton.styleFrom(
         backgroundColor: theme.colorScheme.surfaceContainerHigh,
-        fixedSize: const Size.square(56),
+        fixedSize: const Size.square(44),
       ),
       icon: const Icon(Icons.search_rounded),
     );

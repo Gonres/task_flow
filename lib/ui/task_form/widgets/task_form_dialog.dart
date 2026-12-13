@@ -14,10 +14,10 @@ import 'start_date_standalone_field.dart';
 import 'task_form_header_panel.dart';
 import 'type_standalone_field.dart';
 
-/// Bottom sheet for recording a new task (UC-01) and its schedule (UC-03),
-/// or for changing [editedTask]. Closes with the stored task after a
-/// successful save. Owns its view model, so that an abandoned draft is
-/// dropped with the sheet.
+/// Full-screen dialog for recording a new task (UC-01) and its schedule
+/// (UC-03), or for changing [editedTask]. Closes with the stored task after
+/// a successful save. Owns its view model, so that an abandoned draft is
+/// dropped with the dialog.
 class TaskFormDialog extends StatefulWidget {
   const new({
     super.key,
@@ -44,7 +44,7 @@ class TaskFormDialog extends StatefulWidget {
   State<TaskFormDialog> createState() => _TaskFormDialogState();
 }
 
-/// Creates the view model when the sheet opens and disposes it on close.
+/// Creates the view model when the dialog opens and disposes it on close.
 class _TaskFormDialogState extends State<TaskFormDialog> {
   late final TaskFormViewModel _viewModel = TaskFormViewModel(
     taskRepository: widget.taskRepository,
@@ -62,31 +62,46 @@ class _TaskFormDialogState extends State<TaskFormDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final EdgeInsets keyboard = MediaQuery.viewInsetsOf(context);
-
-    return Padding(
-      padding: EdgeInsets.only(bottom: keyboard.bottom),
-      child: ListenableBuilder(listenable: _viewModel, builder: _buildContent),
+    return Scaffold(
+      body: SafeArea(
+        child: ListenableBuilder(
+          listenable: _viewModel,
+          builder: _buildContent,
+        ),
+      ),
     );
   }
 
-  /// Returns the scrollable form, so that it still fits above the keyboard.
+  /// Returns the header, which stays on top, above the form, which scrolls
+  /// so that it still fits above the keyboard.
   Widget _buildContent(BuildContext context, Widget? child) {
-    final ThemeData theme = Theme.of(context);
-    final String? errorMessage = _viewModel.errorMessage;
-
-    return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(12, 0, 12, 24),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        mainAxisSize: MainAxisSize.min,
-        children: <Widget>[
-          TaskFormHeaderPanel(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+          child: TaskFormHeaderPanel(
             title: _viewModel.isEditing ? 'Edit task' : 'New task',
             isSaving: _viewModel.isSaving,
             onClose: () => Navigator.of(context).pop(),
             onSave: _save,
           ),
+        ),
+        Expanded(child: _buildForm(context)),
+      ],
+    );
+  }
+
+  /// Returns the fields and the last save error in a scroll view.
+  Widget _buildForm(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    final String? errorMessage = _viewModel.errorMessage;
+
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(12, 8, 12, 24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12),
             child: _buildFields(theme),

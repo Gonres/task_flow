@@ -12,6 +12,7 @@ import '../../../domain/models/user.dart';
 import '../../../domain/services/date_only.dart';
 import '../../../domain/services/order_for_new_status.dart';
 import '../../core/format/month_names.dart';
+import '../../core/format/weekday_names.dart';
 import '../../core/run_guarded.dart';
 import '../../task_filter/view_model/task_filter_view_model.dart';
 import 'home_tab.dart';
@@ -74,6 +75,17 @@ class HomeViewModel extends ChangeNotifier {
 
   /// Why the board couldn't be loaded, or null.
   String? get loadError => _loadError;
+
+  /// Whether the selected day is today, so that the header can stress it.
+  bool get isTodaySelected => _selectedDate == _today;
+
+  /// Weekday and day of the month of the selected day, shown above the
+  /// month, such as "Saturday, 19", led by "Today" when it is today.
+  String get dayLabel {
+    final String day =
+        '${weekdayNames[_selectedDate.weekday - 1]}, ${_selectedDate.day}';
+    return isTodaySelected ? 'Today · $day' : day;
+  }
 
   /// Month of the selected day, e.g. "March", with the year only when it
   /// isn't the current one, e.g. "January 2027". The week strip shows the
