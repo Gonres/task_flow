@@ -1,13 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/widgets/load_error_panel.dart';
-import '../../task_filter/widgets/task_filter_bar_panel.dart';
+import '../../task_filter/filter_bar/task_filter_bar_panel.dart';
+import '../calendar_days/calendar_week_strip_panel.dart';
+import '../calendar_days/month_grid_panel.dart';
 import '../view_model/calendar_mode.dart';
 import '../view_model/calendar_view_model.dart';
 import 'calendar_header_panel.dart';
 import 'calendar_task_list.dart';
-import 'calendar_week_strip_panel.dart';
-import 'month_grid_panel.dart';
 
 /// Calendar tab for phones (M-03): the header with the mode switch, then the
 /// selected day's tasks under a strip of its week, the week's tasks day by day, or the month grid with

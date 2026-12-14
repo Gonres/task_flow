@@ -67,6 +67,12 @@ class ProfileViewModel extends ChangeNotifier {
   /// because sign-in alone doesn't know it.
   String get roleLabel => _member?.role.label ?? '';
 
+  /// Line under the name: the email, followed by the role once it's known.
+  String get subtitle {
+    final String role = roleLabel;
+    return role.isEmpty ? email : '$email · $role';
+  }
+
   /// The user's open work in the coming seven days, such as "3 open tasks ·
   /// 4h 30m this week".
   String get workloadLabel {

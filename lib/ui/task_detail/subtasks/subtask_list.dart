@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../domain/models/subtask.dart';
-import 'add_item_standalone_field.dart';
+import '../task_detail_screen/add_item_standalone_field.dart';
 import 'subtask_tile.dart';
 
 /// The task's steps with their progress, such as "2 of 4", and an input for

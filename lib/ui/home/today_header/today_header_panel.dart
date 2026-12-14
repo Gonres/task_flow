@@ -1,10 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../profile/widgets/profile_button.dart';
+import '../../task_filter/filter_bar/search_button.dart';
+import '../../task_filter/filter_dialog/filter_button.dart';
+import '../../task_filter/filter_dialog/show_task_filter_dialog.dart';
 import '../../task_filter/view_model/task_filter_view_model.dart';
-import '../../task_filter/widgets/filter_button.dart';
-import '../../task_filter/widgets/search_button.dart';
-import '../../task_filter/widgets/show_task_filter_dialog.dart';
 import '../view_model/home_view_model.dart';
 
 /// Header of the today tab: the selected weekday and day above the month

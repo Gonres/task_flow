@@ -1,11 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../task_filter/widgets/task_filter_bar_panel.dart';
+import '../../task_filter/filter_bar/task_filter_bar_panel.dart';
+import '../status_filter/status_filter_list.dart';
+import '../task_list/task_list.dart';
+import '../today_header/today_header_panel.dart';
+import '../today_header/week_strip_panel.dart';
 import '../view_model/home_view_model.dart';
-import 'status_filter_list.dart';
-import 'task_list.dart';
-import 'today_header_panel.dart';
-import 'week_strip_panel.dart';
 
 /// Today tab for phones: the header with the month, the week strip
 /// and the status filters on the surface, and the tasks below them on a

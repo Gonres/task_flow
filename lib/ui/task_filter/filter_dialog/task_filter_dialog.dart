@@ -25,9 +25,6 @@ class TaskFilterDialog extends StatelessWidget {
   Widget _buildContent(BuildContext context, Widget? child) {
     final ThemeData theme = Theme.of(context);
     final String? assigneeId = viewModel.filter.assigneeId;
-    final List<User> others = viewModel.members.where((User member) {
-      return member.id != viewModel.user.id;
-    }).toList();
 
     return SafeArea(
       child: SingleChildScrollView(
@@ -63,7 +60,7 @@ class TaskFilterDialog extends StatelessWidget {
                   selected: assigneeId == viewModel.user.id,
                   onSelected: (_) => viewModel.setAssignee(viewModel.user.id),
                 ),
-                for (final User member in others)
+                for (final User member in viewModel.otherMembers)
                   ChoiceChip(
                     label: Text(member.name),
                     selected: assigneeId == member.id,

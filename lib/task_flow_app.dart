@@ -6,16 +6,19 @@ import 'data/repositories/member_repository.dart';
 import 'data/repositories/project_repository.dart';
 import 'data/repositories/task_repository.dart';
 import 'data/repositories/theme_mode_repository.dart';
+import 'domain/models/user.dart';
 import 'ui/core/theme/app_theme.dart';
 import 'ui/core/theme/theme_mode_scope.dart';
 import 'ui/core/theme/theme_mode_view_model.dart';
 import 'ui/core/widgets/repository_scope.dart';
+import 'ui/home/home_screen/home_screen.dart';
+import 'ui/login/login_screen/login_screen.dart';
 import 'ui/login/view_model/login_view_model.dart';
-import 'ui/login/widgets/login_screen.dart';
 import 'ui/sign_up/widgets/sign_up_screen.dart';
 
-/// Root of the app. Applies the light and dark theme and opens the login
-/// screen. Login and sign-up both go through [authRepository]; every screen
+/// Root of the app. Applies the light and dark theme and opens the home
+/// screen of [initialUser], or the login screen when nobody is signed in.
+/// Login and sign-up both go through [authRepository]; every screen
 /// below reaches the task, member and project repositories through
 /// `RepositoryScope`.
 class TaskFlowApp extends StatefulWidget {
@@ -27,6 +30,7 @@ class TaskFlowApp extends StatefulWidget {
     required this.projectRepository,
     ThemeModeRepository? themeModeRepository,
     this.initialThemeMode = ThemeMode.system,
+    this.initialUser,
   }) : themeModeRepository = themeModeRepository ?? FakeThemeModeRepository();
 
   final AuthRepository authRepository;
@@ -40,6 +44,10 @@ class TaskFlowApp extends StatefulWidget {
 
   /// The remembered light or dark choice, loaded before the first frame.
   final ThemeMode initialThemeMode;
+
+  /// The user still signed in from an earlier start, loaded before the first
+  /// frame. The app opens on their home screen instead of the login screen.
+  final User? initialUser;
 
   @override
   State<TaskFlowApp> createState() => _TaskFlowAppState();
@@ -80,16 +88,20 @@ class _TaskFlowAppState extends State<TaskFlowApp> {
     );
   }
 
-  /// Returns the app in the chosen light or dark mode, starting on the
-  /// login screen, which signing out returns to.
+  /// Returns the app in the chosen light or dark mode, starting on the home
+  /// screen of a user still signed in, otherwise on the login screen, which
+  /// signing out returns to.
   Widget _buildApp(BuildContext context, Widget? child) {
+    final User? user = widget.initialUser;
     return MaterialApp(
       title: 'TaskFlow',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
       darkTheme: AppTheme.dark,
       themeMode: _themeModeViewModel.themeMode,
-      home: LoginScreen(viewModel: _loginViewModel),
+      home: user == null
+          ? LoginScreen(viewModel: _loginViewModel)
+          : HomeScreen(user: user),
       routes: <String, WidgetBuilder>{
         LoginScreen.routeName: (BuildContext context) {
           return LoginScreen(viewModel: _loginViewModel);

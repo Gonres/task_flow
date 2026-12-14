@@ -11,33 +11,34 @@ import 'package:task_flow/domain/models/recurrence_frequency.dart';
 import 'package:task_flow/domain/models/scheduled_task.dart';
 import 'package:task_flow/domain/models/task.dart';
 import 'package:task_flow/domain/models/task_draft.dart';
+import 'package:task_flow/domain/models/user.dart';
 import 'package:task_flow/task_flow_app.dart';
 import 'package:task_flow/ui/backlog/widgets/backlog_small_pane.dart';
 import 'package:task_flow/ui/backlog/widgets/backlog_task_list.dart';
-import 'package:task_flow/ui/calendar/widgets/calendar_header_panel.dart';
-import 'package:task_flow/ui/calendar/widgets/calendar_week_strip_panel.dart';
-import 'package:task_flow/ui/calendar/widgets/month_day_tile.dart';
+import 'package:task_flow/ui/calendar/calendar_days/calendar_week_strip_panel.dart';
+import 'package:task_flow/ui/calendar/calendar_days/month_day_tile.dart';
+import 'package:task_flow/ui/calendar/calendar_pane/calendar_header_panel.dart';
 import 'package:task_flow/ui/core/widgets/name_dialog.dart';
 import 'package:task_flow/ui/core/widgets/task_tile.dart';
-import 'package:task_flow/ui/home/widgets/add_status_button.dart';
-import 'package:task_flow/ui/home/widgets/add_task_button.dart';
-import 'package:task_flow/ui/home/widgets/home_screen.dart';
-import 'package:task_flow/ui/home/widgets/status_filter_tile.dart';
-import 'package:task_flow/ui/login/widgets/login_form_panel.dart';
-import 'package:task_flow/ui/login/widgets/sign_up_prompt_panel.dart';
+import 'package:task_flow/ui/home/home_screen/add_task_button.dart';
+import 'package:task_flow/ui/home/home_screen/home_screen.dart';
+import 'package:task_flow/ui/home/status_filter/add_status_button.dart';
+import 'package:task_flow/ui/home/status_filter/status_filter_tile.dart';
+import 'package:task_flow/ui/login/login_form/login_form_panel.dart';
+import 'package:task_flow/ui/login/login_screen/sign_up_prompt_panel.dart';
 import 'package:task_flow/ui/profile/widgets/profile_button.dart';
 import 'package:task_flow/ui/profile/widgets/profile_dialog.dart';
 import 'package:task_flow/ui/sign_up/widgets/sign_up_form_panel.dart';
-import 'package:task_flow/ui/task_detail/widgets/task_detail_screen.dart';
-import 'package:task_flow/ui/task_filter/widgets/filter_button.dart';
-import 'package:task_flow/ui/task_filter/widgets/no_matching_tasks_placeholder.dart';
-import 'package:task_flow/ui/task_filter/widgets/search_button.dart';
-import 'package:task_flow/ui/task_filter/widgets/search_standalone_field.dart';
-import 'package:task_flow/ui/task_form/widgets/project_standalone_field.dart';
-import 'package:task_flow/ui/task_form/widgets/task_form_dialog.dart';
-import 'package:task_flow/ui/task_form/widgets/task_form_header_panel.dart';
-import 'package:task_flow/ui/task_form/widgets/type_standalone_field.dart';
-import 'package:task_flow/ui/team/widgets/team_small_pane.dart';
+import 'package:task_flow/ui/task_detail/task_detail_screen/task_detail_screen.dart';
+import 'package:task_flow/ui/task_filter/filter_bar/no_matching_tasks_placeholder.dart';
+import 'package:task_flow/ui/task_filter/filter_bar/search_button.dart';
+import 'package:task_flow/ui/task_filter/filter_bar/search_standalone_field.dart';
+import 'package:task_flow/ui/task_filter/filter_dialog/filter_button.dart';
+import 'package:task_flow/ui/task_form/task_dialog/task_form_header_panel.dart';
+import 'package:task_flow/ui/task_form/task_fields/project_standalone_field.dart';
+import 'package:task_flow/ui/task_form/task_fields/title_standalone_field.dart';
+import 'package:task_flow/ui/task_form/task_fields/type_standalone_field.dart';
+import 'package:task_flow/ui/team/team_pane/team_small_pane.dart';
 
 void main() {
   testWidgets('login screen shows validation errors on empty submit', (
@@ -125,6 +126,28 @@ void main() {
 
     expect(find.byType(BacklogSmallPane), findsOneWidget);
     expect(find.text('No tasks here'), findsOneWidget);
+  });
+
+  testWidgets('a user still signed in starts on the home screen', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      TaskFlowApp(
+        authRepository: FakeAuthRepository(delay: Duration.zero),
+        taskRepository: FakeTaskRepository(),
+        memberRepository: FakeMemberRepository(),
+        projectRepository: FakeProjectRepository(),
+        initialUser: const User(
+          id: 'user-1',
+          email: 'aisha@taskflow.app',
+          name: 'aisha',
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byType(HomeScreen), findsOneWidget);
+    expect(find.text('Welcome back'), findsNothing);
   });
 
   testWidgets('the backlog lists every task by section', (
@@ -268,7 +291,7 @@ void main() {
     expect(find.text('Enter a title'), findsOneWidget);
 
     await tester.enterText(
-      find.byKey(TaskFormDialog.titleFieldKey),
+      find.byKey(TitleStandaloneField.fieldKey),
       'Prepare demo',
     );
     await tester.tap(find.byKey(TaskFormHeaderPanel.saveButtonKey));
@@ -641,7 +664,7 @@ void main() {
     await tester.tap(find.byKey(AddTaskButton.buttonKey));
     await tester.pumpAndSettle();
     await tester.enterText(
-      find.byKey(TaskFormDialog.titleFieldKey),
+      find.byKey(TitleStandaloneField.fieldKey),
       'Fix Safari drag',
     );
     await tester.ensureVisible(find.byKey(ProjectStandaloneField.fieldKey));
@@ -695,7 +718,7 @@ void main() {
     await tester.tap(find.byKey(AddTaskButton.buttonKey));
     await tester.pumpAndSettle();
     await tester.enterText(
-      find.byKey(TaskFormDialog.titleFieldKey),
+      find.byKey(TitleStandaloneField.fieldKey),
       'Fix Safari drag',
     );
     await tester.ensureVisible(find.byKey(TypeStandaloneField.fieldKey));
@@ -762,7 +785,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Edit task'), findsOneWidget);
     await tester.enterText(
-      find.byKey(TaskFormDialog.titleFieldKey),
+      find.byKey(TitleStandaloneField.fieldKey),
       'Release notes',
     );
     await tester.tap(find.byKey(TaskFormHeaderPanel.saveButtonKey));

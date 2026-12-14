@@ -94,7 +94,7 @@ void main() {
   test('saves a recurring task with the chosen frequency', () async {
     viewModel
       ..onTitleChanged('Standup')
-      ..selectRecurring()
+      ..selectRecurrence(true)
       ..selectFrequency(RecurrenceFrequency.weekly);
 
     final Task? task = await viewModel.submit();
@@ -109,14 +109,14 @@ void main() {
   test('switching back to one-time drops the recurrence', () async {
     viewModel
       ..onTitleChanged('Demo')
-      ..selectRecurring()
-      ..selectOneTime();
+      ..selectRecurrence(true)
+      ..selectRecurrence(false);
 
     expect((await viewModel.submit())?.recurrence, isNull);
   });
 
   test('summaries describe each schedule', () {
-    viewModel.selectRecurring();
+    viewModel.selectRecurrence(true);
     expect(viewModel.scheduleSummary, 'Every day from 12 March');
 
     viewModel.selectFrequency(RecurrenceFrequency.weekly);

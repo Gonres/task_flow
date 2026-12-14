@@ -9,12 +9,12 @@ import '../../core/theme/priority_color.dart';
 import '../../core/widgets/repository_scope.dart';
 import '../../core/widgets/show_confirm_dialog.dart';
 import '../../core/widgets/status_picker_dialog.dart';
-import '../../task_form/widgets/show_edit_task_dialog.dart';
+import '../../task_form/task_dialog/show_edit_task_dialog.dart';
+import '../comments/comment_list.dart';
+import '../subtasks/subtask_list.dart';
 import '../view_model/task_detail_view_model.dart';
 import 'add_item_standalone_field.dart';
-import 'comment_list.dart';
 import 'member_picker_dialog.dart';
-import 'subtask_list.dart';
 import 'task_properties_panel.dart';
 import 'task_unavailable_placeholder.dart';
 

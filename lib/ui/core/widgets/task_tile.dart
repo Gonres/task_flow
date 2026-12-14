@@ -3,9 +3,9 @@ import 'package:material_ui/material_ui.dart';
 import '../../../domain/models/priority.dart';
 import '../../../domain/models/recurrence_frequency.dart';
 import '../../../domain/models/task.dart';
-import '../../core/format/format_minutes.dart';
-import '../../core/format/format_priority.dart';
-import '../../core/theme/priority_color.dart';
+import '../format/format_minutes.dart';
+import '../format/format_priority.dart';
+import '../theme/priority_color.dart';
 
 /// Card of one task: its project and type, priority, title, estimate and, for
 /// recurring tasks, how often it repeats. Tasks moved by the end-of-day rule

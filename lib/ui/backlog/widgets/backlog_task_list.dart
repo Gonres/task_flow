@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../domain/models/scheduled_task.dart';
 import '../../core/theme/color_from_hex.dart';
 import '../../core/widgets/task_tile.dart';
-import '../../task_detail/widgets/open_task_detail_screen.dart';
+import '../../task_detail/task_detail_screen/open_task_detail_screen.dart';
 import '../view_model/backlog_view_model.dart';
 
 /// The backlog's tasks in three sections: one-time tasks still to do,

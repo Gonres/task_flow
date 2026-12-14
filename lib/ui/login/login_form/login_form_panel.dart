@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../domain/models/user.dart';
 import '../../core/widgets/progress_filled_button.dart';
-import '../../home/widgets/open_home_screen.dart';
+import '../../home/home_screen/open_home_screen.dart';
 import '../view_model/login_view_model.dart';
 import 'auth_standalone_field.dart';
 import 'password_visibility_button.dart';

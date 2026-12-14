@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../login_form/login_form_panel.dart';
 import '../view_model/login_view_model.dart';
-import 'login_form_panel.dart';
 import 'logo_panel.dart';
 import 'sign_up_prompt_panel.dart';
 

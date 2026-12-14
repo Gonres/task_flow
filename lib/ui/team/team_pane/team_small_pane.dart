@@ -6,12 +6,12 @@ import '../../../domain/models/user.dart';
 import '../../../domain/models/user_role.dart';
 import '../../core/widgets/show_confirm_dialog.dart';
 import '../../core/widgets/show_name_dialog.dart';
+import '../team_sections/member_tile.dart';
+import '../team_sections/project_tile.dart';
+import '../team_sections/removed_member_tile.dart';
+import '../team_sections/status_tile.dart';
 import '../view_model/team_section.dart';
 import '../view_model/team_view_model.dart';
-import 'member_tile.dart';
-import 'project_tile.dart';
-import 'removed_member_tile.dart';
-import 'status_tile.dart';
 import 'team_progress_panel.dart';
 import 'team_section_switch.dart';
 
@@ -88,13 +88,13 @@ class TeamSmallPane extends StatelessWidget {
         MemberTile(
           key: ValueKey<String>(member.id),
           member: member,
-          isYou: member.id == viewModel.user.id,
+          isYou: viewModel.isCurrentUser(member),
           workload: viewModel.workloadLabel(member),
           canManage: viewModel.isAdmin,
           onRoleChanged: (UserRole role) {
             _report(context, viewModel.changeRole(member, role));
           },
-          onRemove: member.id == viewModel.user.id
+          onRemove: viewModel.isCurrentUser(member)
               ? null
               : () => _removeMember(context, member),
         ),

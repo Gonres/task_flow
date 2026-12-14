@@ -7,7 +7,7 @@ import '../../../domain/models/user.dart';
 import '../../core/theme/theme_mode_scope.dart';
 import '../../core/theme/theme_mode_view_model.dart';
 import '../../core/widgets/user_avatar_icon.dart';
-import '../../login/widgets/login_screen.dart';
+import '../../login/login_screen/login_screen.dart';
 import '../view_model/profile_view_model.dart';
 import 'theme_mode_switch.dart';
 
@@ -61,7 +61,6 @@ class _ProfileDialogState extends State<ProfileDialog> {
   Widget _buildContent(BuildContext context, Widget? child) {
     final ThemeData theme = Theme.of(context);
     final ThemeModeViewModel themeMode = ThemeModeScope.of(context);
-    final String role = _viewModel.roleLabel;
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(24, 16, 24, 32),
@@ -75,7 +74,7 @@ class _ProfileDialogState extends State<ProfileDialog> {
         ),
         const SizedBox(height: 4),
         Text(
-          role.isEmpty ? _viewModel.email : '${_viewModel.email} · $role',
+          _viewModel.subtitle,
           textAlign: TextAlign.center,
           style: theme.textTheme.bodyMedium?.copyWith(
             color: theme.colorScheme.onSurfaceVariant,

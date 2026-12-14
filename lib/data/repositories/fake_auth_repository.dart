@@ -39,6 +39,12 @@ class FakeAuthRepository implements AuthRepository {
     return User(id: 'user-2', email: email, name: name);
   }
 
+  /// Returns null, because the fake keeps no session between starts.
+  @override
+  Future<User?> getCurrentUser() async {
+    return null;
+  }
+
   /// Does nothing but wait, because the fake keeps no session.
   @override
   Future<void> signOut() async {

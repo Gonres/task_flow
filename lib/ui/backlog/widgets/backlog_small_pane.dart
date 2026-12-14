@@ -1,9 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/widgets/tasks_load_error_placeholder.dart';
-import '../../home/widgets/empty_tasks_placeholder.dart';
-import '../../task_filter/widgets/no_matching_tasks_placeholder.dart';
-import '../../task_filter/widgets/task_filter_bar_panel.dart';
+import '../../home/task_list/empty_tasks_placeholder.dart';
+import '../../task_filter/filter_bar/no_matching_tasks_placeholder.dart';
+import '../../task_filter/filter_bar/task_filter_bar_panel.dart';
 import '../view_model/backlog_view_model.dart';
 import 'backlog_header_panel.dart';
 import 'backlog_task_list.dart';

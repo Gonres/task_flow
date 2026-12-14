@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart'
     hide AuthException, User;
 
@@ -41,6 +42,27 @@ class SupabaseAuthRepository implements AuthRepository {
     } on AuthRetryableFetchException {
       throw const AuthException(_offlineMessage);
     }
+  }
+
+  /// Returns the user of the session that `Supabase.initialize` restored from
+  /// the device, or null when there's none or an admin removed the member
+  /// from the team, in which case the session is ended. Keeps the session
+  /// when the removal can't be checked, such as when offline, because the
+  /// database still guards the data.
+  @override
+  Future<User?> getCurrentUser() async {
+    final Session? session = _auth.currentSession;
+    if (session == null) {
+      return null;
+    }
+    try {
+      await _refuseRemovedMember(session.user.id);
+    } on AuthException {
+      return null;
+    } on Exception catch (exception) {
+      debugPrint('Could not check the restored member: $exception');
+    }
+    return _toUser(session);
   }
 
   /// Ends the session on this device. Throws an `AuthException` when the

@@ -216,15 +216,10 @@ class TaskFormViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Makes the task happen once, on the start date.
-  void selectOneTime() {
-    _isRecurring = false;
-    notifyListeners();
-  }
-
-  /// Makes the task repeat with the last chosen frequency, daily at first.
-  void selectRecurring() {
-    _isRecurring = true;
+  /// Makes the task repeat with the last chosen frequency, daily at first,
+  /// or happen once, on the start date, when [isRecurring] is false.
+  void selectRecurrence(bool isRecurring) {
+    _isRecurring = isRecurring;
     notifyListeners();
   }
 

@@ -9,6 +9,7 @@ const Size _buttonSize = Size.fromHeight(56);
 
 /// Material 3 theme for TaskFlow. Widgets read colors, text styles and
 /// component styles from here via `Theme.of(context)`, never hardcoded.
+// ignore: avoid_classes_with_only_static_members
 abstract final class AppTheme {
   /// Light scheme generated from the brand color, with a few roles pinned
   /// to match the design mockup exactly.

@@ -4,7 +4,7 @@ import '../../../domain/models/scheduled_task.dart';
 import '../../core/format/format_long_date.dart';
 import '../../core/theme/color_from_hex.dart';
 import '../../core/widgets/task_tile.dart';
-import '../../task_detail/widgets/open_task_detail_screen.dart';
+import '../../task_detail/task_detail_screen/open_task_detail_screen.dart';
 import '../view_model/calendar_view_model.dart';
 
 /// Tasks of [days] under a heading per day, for the day and week views and

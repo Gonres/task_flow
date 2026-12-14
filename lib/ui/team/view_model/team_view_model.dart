@@ -71,6 +71,10 @@ class TeamViewModel extends ChangeNotifier {
   /// The signed-in user.
   final User user;
 
+  /// Whether [member] is the signed-in user, who is marked as "you" and
+  /// can't remove themselves from the team.
+  bool isCurrentUser(User member) => member.id == user.id;
+
   final DateTime _today;
 
   final List<StreamSubscription<Object>> _subscriptions =

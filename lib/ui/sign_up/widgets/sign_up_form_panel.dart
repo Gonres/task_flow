@@ -2,9 +2,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../domain/models/user.dart';
 import '../../core/widgets/progress_filled_button.dart';
-import '../../home/widgets/open_home_screen.dart';
-import '../../login/widgets/auth_standalone_field.dart';
-import '../../login/widgets/password_visibility_button.dart';
+import '../../home/home_screen/open_home_screen.dart';
+import '../../login/login_form/auth_standalone_field.dart';
+import '../../login/login_form/password_visibility_button.dart';
 import '../view_model/sign_up_view_model.dart';
 
 /// Name, email and password fields with the create-account button. Shows

@@ -21,6 +21,11 @@ abstract class AuthRepository {
     required String password,
   });
 
+  /// Returns the user whose session was saved on this device by an earlier
+  /// sign-in, or null when nobody is signed in. Lets the app skip the login
+  /// screen on start until the user signs out.
+  Future<User?> getCurrentUser();
+
   /// Signs the current user out, so that the next start needs their
   /// password again.
   Future<void> signOut();

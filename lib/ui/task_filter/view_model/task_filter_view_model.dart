@@ -61,10 +61,13 @@ class TaskFilterViewModel extends ChangeNotifier {
   /// Whether the search field is open.
   bool get isSearching => _isSearching;
 
-  /// Members still on the team to filter by, sorted by name. Removed
-  /// members are taken off every task, so filtering by them finds nothing.
-  List<User> get members {
-    return _members.where((User member) => member.isActive).toList();
+  /// Members other than [user] still on the team to filter by, sorted by
+  /// name. [user] has a choice of their own, and removed members are taken
+  /// off every task, so filtering by them finds nothing.
+  List<User> get otherMembers {
+    return _members.where((User member) {
+      return member.isActive && member.id != user.id;
+    }).toList();
   }
 
   /// Number of criteria other than the search text, for the badge on the
