@@ -1,15 +1,20 @@
 import '../../../domain/models/project.dart';
+import '../../../domain/models/project_membership.dart';
 import '../../dao/project/project_dao.dart';
+import '../../dao/project_membership/project_membership_dao.dart';
 import '../../dto/project_dto.dart';
+import '../../dto/project_membership_dto.dart';
 
-/// The team's projects (UC-10), stored through a [ProjectDao]. Everyone can
-/// read them; only admins may change them. Turns rows into domain projects,
-/// so that it works with any storage the DAO hides.
-class ProjectRepository({required this._dao}) {
+/// The team's projects (UC-10) and who belongs to them, stored through
+/// DAOs. Admins see and manage every project; members see only the ones
+/// they belong to. Turns rows into domain models, so that it works with any
+/// storage the DAOs hide.
+class ProjectRepository({required this._dao, required this._memberships}) {
   final ProjectDao _dao;
+  final ProjectMembershipDao _memberships;
 
-  /// Emits all projects, archived ones included, sorted by name, and again
-  /// whenever one changes.
+  /// Emits the projects the current user may see, archived ones included,
+  /// sorted by name, and again whenever one changes.
   Stream<List<Project>> streamProjects() {
     return _dao.streamAll().map(_toProjects);
   }
@@ -35,6 +40,38 @@ class ProjectRepository({required this._dao}) {
     required bool isArchived,
   }) {
     return _dao.update(projectId, isArchived: isArchived);
+  }
+
+  /// Emits who belongs to which project, for the projects the current user
+  /// may see, and again whenever someone joins or leaves one.
+  Stream<List<ProjectMembership>> streamMemberships() {
+    return _memberships.streamAll().map(_toMemberships);
+  }
+
+  /// Adds the user with [userId] to the project with [projectId], or takes
+  /// them off it when [isMember] is false. Only admins may do this. Someone
+  /// taken off a project is taken off its tasks too; tasks nobody else is
+  /// assigned to go to the admin who took them off.
+  Future<void> updateMembership({
+    required String projectId,
+    required String userId,
+    required bool isMember,
+  }) {
+    return _memberships.update(
+      projectId: projectId,
+      userId: userId,
+      isMember: isMember,
+    );
+  }
+
+  static List<ProjectMembership> _toMemberships(
+    List<ProjectMembershipDto> rows,
+  ) {
+    return rows.map(_toMembership).toList();
+  }
+
+  static ProjectMembership _toMembership(ProjectMembershipDto row) {
+    return ProjectMembership(projectId: row.projectId, userId: row.userId);
   }
 
   static List<Project> _toProjects(List<ProjectDto> rows) {

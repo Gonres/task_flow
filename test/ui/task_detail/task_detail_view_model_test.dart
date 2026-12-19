@@ -3,6 +3,8 @@ import 'package:task_flow/data/repositories/member/fake_member_repository.dart';
 import 'package:task_flow/data/repositories/project/fake_project_repository.dart';
 import 'package:task_flow/data/repositories/task/fake_task_repository.dart';
 import 'package:task_flow/domain/models/priority.dart';
+import 'package:task_flow/domain/models/project.dart';
+import 'package:task_flow/domain/models/project_membership.dart';
 import 'package:task_flow/domain/models/recurrence_frequency.dart';
 import 'package:task_flow/domain/models/subtask.dart';
 import 'package:task_flow/domain/models/task.dart';
@@ -120,6 +122,53 @@ void main() {
     await pumpEventQueue();
 
     expect(viewModel.assigneeNames, <String>['Elena Petrou', 'Marco Rossi']);
+  });
+
+  test('only admins assign, and only members of the task’s project', () async {
+    final Task projectTask = await repository.createTask(
+      TaskDraft(
+        title: 'Ship release',
+        priority: Priority.medium,
+        estimatedMinutes: 60,
+        projectId: 'project-1',
+        assigneeIds: const <String>['user-2'],
+        startDate: _today,
+      ),
+    );
+    final FakeProjectRepository projects = FakeProjectRepository(
+      projects: const <Project>[Project(id: 'project-1', name: 'Web')],
+      memberships: const <ProjectMembership>[
+        ProjectMembership(projectId: 'project-1', userId: 'user-2'),
+      ],
+    );
+    TaskDetailViewModel openAs(String userId) {
+      return TaskDetailViewModel(
+        taskRepository: repository,
+        memberRepository: FakeMemberRepository(),
+        projectRepository: projects,
+        user: User(id: userId, email: '$userId@b.c', name: userId),
+        taskId: projectTask.id,
+        date: _today,
+      );
+    }
+
+    final TaskDetailViewModel admin = openAs('user-1');
+    final TaskDetailViewModel assignee = openAs('user-2');
+    await pumpEventQueue();
+
+    expect(admin.canAssign, isTrue);
+    expect(admin.assignableMembers.map((User m) => m.name), <String>[
+      'Aisha Khan',
+      'Elena Petrou',
+    ]);
+    expect(assignee.canEdit, isTrue);
+    expect(assignee.canAssign, isFalse);
+    expect(
+      await assignee.updateAssignees(<String>['user-2', 'user-3']),
+      'Only admins can choose who is assigned to a task.',
+    );
+    admin.dispose();
+    assignee.dispose();
   });
 
   test('lets assignees edit but not delete', () {

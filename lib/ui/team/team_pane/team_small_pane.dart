@@ -4,6 +4,7 @@ import '../../../domain/models/project.dart';
 import '../../../domain/models/task_status.dart';
 import '../../../domain/models/user.dart';
 import '../../../domain/models/user_role.dart';
+import '../../core/widgets/member_picker_dialog.dart';
 import '../../core/widgets/show_confirm_dialog.dart';
 import '../../core/widgets/show_name_dialog.dart';
 import '../team_sections/member_tile.dart';
@@ -37,7 +38,8 @@ class TeamSmallPane extends StatelessWidget {
         Text(
           viewModel.isAdmin
               ? 'You’re an admin. Changes apply to everyone right away.'
-              : 'Only admins can change roles, projects and statuses.',
+              : 'Only admins can change roles, projects, project members '
+                    'and statuses.',
           style: theme.textTheme.bodyMedium?.copyWith(
             color: theme.colorScheme.onSurfaceVariant,
           ),
@@ -160,7 +162,9 @@ class TeamSmallPane extends StatelessWidget {
         ProjectTile(
           key: ValueKey<String>(project.id),
           project: project,
+          memberCountLabel: viewModel.memberCountLabel(project),
           canEdit: viewModel.isAdmin,
+          onEditMembers: () => _editProjectMembers(context, project),
           onRename: () => _renameProject(context, project),
           onToggleArchived: () {
             _report(context, viewModel.toggleArchived(project));
@@ -193,6 +197,30 @@ class TeamSmallPane extends StatelessWidget {
     );
     if (name != null && context.mounted) {
       await _report(context, viewModel.createProject(name));
+    }
+  }
+
+  /// Offers the team's members and makes the ticked ones the members of
+  /// [project]. A project may have nobody in it.
+  Future<void> _editProjectMembers(
+    BuildContext context,
+    Project project,
+  ) async {
+    final List<String>? picked = await showModalBottomSheet<List<String>>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      builder: (BuildContext context) {
+        return MemberPickerDialog(
+          title: '${project.name} members',
+          members: viewModel.members,
+          selectedIds: viewModel.memberIdsOf(project),
+          allowsNone: true,
+        );
+      },
+    );
+    if (picked != null && context.mounted) {
+      await _report(context, viewModel.updateProjectMembers(project, picked));
     }
   }
 

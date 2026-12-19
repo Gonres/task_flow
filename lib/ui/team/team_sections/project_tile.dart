@@ -2,19 +2,25 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../domain/models/project.dart';
 
-/// One project. Archived ones are dimmed. Admins get a menu to rename,
-/// archive or restore it.
+/// One project with how many people are in it. Archived ones are dimmed.
+/// Admins get a menu to choose its members, rename, archive or restore it.
 class ProjectTile extends StatelessWidget {
   const new({
     super.key,
     required this.project,
+    required this.memberCountLabel,
     required this.canEdit,
+    required this.onEditMembers,
     required this.onRename,
     required this.onToggleArchived,
   });
 
   final Project project;
+
+  /// How many people are in the project, such as "3 members".
+  final String memberCountLabel;
   final bool canEdit;
+  final VoidCallback onEditMembers;
   final VoidCallback onRename;
   final VoidCallback onToggleArchived;
 
@@ -32,13 +38,19 @@ class ProjectTile extends StatelessWidget {
         color: muted,
       ),
       title: Text(project.name, style: TextStyle(color: muted)),
-      subtitle: project.isArchived ? const Text('Archived') : null,
+      subtitle: Text(
+        project.isArchived ? '$memberCountLabel · Archived' : memberCountLabel,
+      ),
       trailing: canEdit
           ? PopupMenuButton<VoidCallback>(
               tooltip: 'Edit ${project.name}',
               onSelected: (VoidCallback action) => action(),
               itemBuilder: (BuildContext context) {
                 return <PopupMenuEntry<VoidCallback>>[
+                  PopupMenuItem<VoidCallback>(
+                    value: onEditMembers,
+                    child: const Text('Members'),
+                  ),
                   PopupMenuItem<VoidCallback>(
                     value: onRename,
                     child: const Text('Rename'),

@@ -1,28 +1,58 @@
 import 'dart:async';
 
 import '../../../domain/models/project.dart';
+import '../../../domain/models/project_membership.dart';
 import '../repository_exception.dart';
 import 'project_repository.dart';
 
-/// In-memory projects for tests and for running the app without Supabase.
+/// In-memory projects and memberships for tests and for running the app
+/// without Supabase. Shows every project, as Supabase does for admins.
 class FakeProjectRepository implements ProjectRepository {
-  new({List<Project> projects = const <Project>[]})
-    : _projects = <Project>[...projects];
+  new({
+    List<Project> projects = const <Project>[],
+    List<ProjectMembership> memberships = const <ProjectMembership>[],
+  }) : _projects = <Project>[...projects],
+       _memberships = <ProjectMembership>[...memberships];
 
   final List<Project> _projects;
+  final List<ProjectMembership> _memberships;
   final StreamController<void> _changes = StreamController<void>.broadcast();
   int _nextId = 1;
 
-  /// Emits the projects right away and after every change. Subscribes to
-  /// changes first, so that none slips in before the first emission.
   @override
-  Stream<List<Project>> streamProjects() {
+  Stream<List<Project>> streamProjects() => _streamOf(_sorted);
+
+  @override
+  Stream<List<ProjectMembership>> streamMemberships() {
+    return _streamOf(() => List<ProjectMembership>.of(_memberships));
+  }
+
+  @override
+  Future<void> updateMembership({
+    required String projectId,
+    required String userId,
+    required bool isMember,
+  }) async {
+    _memberships.removeWhere((ProjectMembership m) {
+      return m.projectId == projectId && m.userId == userId;
+    });
+    if (isMember) {
+      _memberships.add(ProjectMembership(projectId: projectId, userId: userId));
+    }
+    _changes.add(null);
+  }
+
+  /// Emits [snapshot] right away and after every change. Subscribes to
+  /// changes first, so that none slips in before the first emission.
+  Stream<T> _streamOf<T>(T Function() snapshot) {
     StreamSubscription<void>? subscription;
-    late final StreamController<List<Project>> controller;
-    controller = StreamController<List<Project>>(
+    late final StreamController<T> controller;
+    controller = StreamController<T>(
       onListen: () {
-        subscription = _changes.stream.listen((_) => controller.add(_sorted()));
-        controller.add(_sorted());
+        subscription = _changes.stream.listen(
+          (_) => controller.add(snapshot()),
+        );
+        controller.add(snapshot());
       },
       onCancel: () => subscription?.cancel(),
     );

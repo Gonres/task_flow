@@ -105,6 +105,38 @@ void main() {
     admin.dispose();
   });
 
+  test('admins choose who is in a project; members can’t', () async {
+    final FakeProjectRepository projects = FakeProjectRepository(
+      projects: const <Project>[Project(id: 'project-1', name: 'Web')],
+    );
+    final TeamViewModel admin = await _open(
+      userId: 'user-1',
+      projects: projects,
+    );
+    final TeamViewModel member = await _open(
+      userId: 'user-2',
+      projects: projects,
+    );
+    final Project web = admin.projects.single;
+
+    expect(admin.memberCountLabel(web), '0 members');
+    expect(
+      await admin.updateProjectMembers(web, <String>['user-2', 'user-3']),
+      isNull,
+    );
+    expect(await admin.updateProjectMembers(web, <String>['user-3']), isNull);
+    await pumpEventQueue();
+
+    expect(admin.memberIdsOf(web), <String>['user-3']);
+    expect(admin.memberCountLabel(web), '1 member');
+    expect(
+      await member.updateProjectMembers(web, <String>['user-2']),
+      'Only admins can change this.',
+    );
+    admin.dispose();
+    member.dispose();
+  });
+
   test('deleting a custom status moves its tasks to the first', () async {
     final FakeTaskRepository tasks = FakeTaskRepository();
     final TaskStatus review = await tasks.createStatus(

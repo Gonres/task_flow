@@ -5,6 +5,7 @@ import '../../config/auth_redirect_url.dart';
 import '../dao/comment/supabase_comment_dao.dart';
 import '../dao/member/supabase_member_dao.dart';
 import '../dao/project/supabase_project_dao.dart';
+import '../dao/project_membership/supabase_project_membership_dao.dart';
 import '../dao/subtask/supabase_subtask_dao.dart';
 import '../dao/task/supabase_task_dao.dart';
 import '../dao/task_occurrence/supabase_task_occurrence_dao.dart';
@@ -66,6 +67,9 @@ class SupabaseRepositoryFactory implements RepositoryFactory {
 
   @override
   ProjectRepository createProjectRepository() {
-    return ProjectRepository(dao: SupabaseProjectDao(client: _client));
+    return ProjectRepository(
+      dao: SupabaseProjectDao(client: _client),
+      memberships: SupabaseProjectMembershipDao(client: _client),
+    );
   }
 }

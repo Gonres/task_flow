@@ -18,8 +18,8 @@ import '../../core/format/month_names.dart';
 import '../../core/format/weekday_names.dart';
 
 /// Holds the task form's state. Saves a new task (UC-01), either once or on
-/// a repeating schedule (UC-03), assigned to [user] until members are picked
-/// on the task's details. With [editedTask] it changes that task instead;
+/// a repeating schedule (UC-03), assigned to [user] until an admin picks
+/// others on the task's details. With [editedTask] it changes that task instead;
 /// its schedule then stays as it is, because one-time tasks move on the
 /// calendar and changing a recurring pattern would rewrite its history.
 class TaskFormViewModel extends ChangeNotifier {

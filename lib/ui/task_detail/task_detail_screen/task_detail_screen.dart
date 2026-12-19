@@ -6,6 +6,7 @@ import '../../../domain/models/task.dart';
 import '../../../domain/models/task_status.dart';
 import '../../../domain/models/user.dart';
 import '../../core/theme/priority_color.dart';
+import '../../core/widgets/member_picker_dialog.dart';
 import '../../core/widgets/repository_scope.dart';
 import '../../core/widgets/show_confirm_dialog.dart';
 import '../../core/widgets/status_picker_dialog.dart';
@@ -14,7 +15,6 @@ import '../comments/comment_list.dart';
 import '../subtasks/subtask_list.dart';
 import '../view_model/task_detail_view_model.dart';
 import 'add_item_standalone_field.dart';
-import 'member_picker_dialog.dart';
 import 'task_properties_panel.dart';
 import 'task_unavailable_placeholder.dart';
 
@@ -215,7 +215,7 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
           projectName: _viewModel.projectName,
           assigneeNames: _viewModel.assigneeNames,
           onStatusTap: _viewModel.canEdit ? () => _pickStatus(context) : null,
-          onAssigneesTap: _viewModel.canEdit
+          onAssigneesTap: _viewModel.canAssign
               ? () => _pickAssignees(context, task)
               : null,
         ),
@@ -257,7 +257,8 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
     }
   }
 
-  /// Offers the team members and replaces the task's assignees.
+  /// Offers the people who can work on the task and replaces its
+  /// assignees.
   Future<void> _pickAssignees(BuildContext context, Task task) async {
     final List<String>? picked = await showModalBottomSheet<List<String>>(
       context: context,
@@ -265,7 +266,8 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
       isScrollControlled: true,
       builder: (BuildContext context) {
         return MemberPickerDialog(
-          members: _viewModel.members,
+          title: 'Assignees',
+          members: _viewModel.assignableMembers,
           selectedIds: task.assigneeIds,
         );
       },

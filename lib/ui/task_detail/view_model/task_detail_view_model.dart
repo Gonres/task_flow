@@ -9,6 +9,7 @@ import '../../../data/repositories/task/task_repository.dart';
 import '../../../domain/models/comment.dart';
 import '../../../domain/models/escalation.dart';
 import '../../../domain/models/project.dart';
+import '../../../domain/models/project_membership.dart';
 import '../../../domain/models/recurrence_frequency.dart';
 import '../../../domain/models/scheduled_task.dart';
 import '../../../domain/models/subtask.dart';
@@ -61,6 +62,10 @@ class TaskDetailViewModel extends ChangeNotifier {
         _onProjects,
         onError: _ignoreNameError,
       ),
+      projectRepository.streamMemberships().listen(
+        _onMemberships,
+        onError: _ignoreNameError,
+      ),
       _taskRepository.streamTypes().listen(_onTypes, onError: _ignoreNameError),
     ]);
   }
@@ -90,6 +95,7 @@ class TaskDetailViewModel extends ChangeNotifier {
   List<Comment> _comments = <Comment>[];
   Map<String, User> _membersById = <String, User>{};
   List<Project> _projects = <Project>[];
+  List<ProjectMembership> _memberships = <ProjectMembership>[];
   List<TaskType> _types = <TaskType>[];
 
   /// The task, or null while loading or after it was deleted.
@@ -109,10 +115,11 @@ class TaskDetailViewModel extends ChangeNotifier {
   List<Subtask> get subtasks => _subtasks;
   List<Comment> get comments => _comments;
 
-  /// Members still on the team, sorted by name, for the assignee picker.
-  /// Removed members can't take on work.
-  List<User> get members {
-    return _membersById.values.where((User m) => m.isActive).toList()
+  /// Members who can be assigned to the task, sorted by name: everyone on
+  /// the team for a task without a project, otherwise the project's members
+  /// and admins. Removed members can't take on work.
+  List<User> get assignableMembers {
+    return _membersById.values.where(_isAssignable).toList()
       ..sort((User a, User b) => a.name.compareTo(b.name));
   }
 
@@ -196,6 +203,10 @@ class TaskDetailViewModel extends ChangeNotifier {
     return current != null && canEditTask(current, _currentMember);
   }
 
+  /// Whether the signed-in user may choose the task's assignees. Only
+  /// admins may; a member's own task stays assigned to them.
+  bool get canAssign => task != null && _currentMember.isAdmin;
+
   /// Whether the signed-in user may delete this task.
   bool get canDelete {
     final Task? current = task;
@@ -228,12 +239,12 @@ class TaskDetailViewModel extends ChangeNotifier {
     });
   }
 
-  /// Replaces the assignees by [userIds]. Refuses an empty list, because
-  /// every task needs someone responsible (REQ-F01.1). Returns the error to
-  /// show, or null on success.
+  /// Replaces the assignees by [userIds]. Only admins may. Refuses an empty
+  /// list, because every task needs someone responsible (REQ-F01.1).
+  /// Returns the error to show, or null on success.
   Future<String?> updateAssignees(List<String> userIds) async {
-    if (!canEdit) {
-      return _readOnlyMessage;
+    if (!canAssign) {
+      return 'Only admins can choose who is assigned to a task.';
     }
     if (userIds.isEmpty) {
       return 'Choose at least one member';
@@ -338,6 +349,27 @@ class TaskDetailViewModel extends ChangeNotifier {
   void _onProjects(List<Project> projects) {
     _projects = projects;
     notifyListeners();
+  }
+
+  void _onMemberships(List<ProjectMembership> memberships) {
+    _memberships = memberships;
+    notifyListeners();
+  }
+
+  /// Whether [member] is still on the team and may work on the task: any
+  /// member when it has no project, otherwise only the project's members
+  /// and admins, as the database requires.
+  bool _isAssignable(User member) {
+    if (!member.isActive) {
+      return false;
+    }
+    final String? projectId = task?.projectId;
+    if (projectId == null || member.isAdmin) {
+      return true;
+    }
+    return _memberships.any((ProjectMembership m) {
+      return m.projectId == projectId && m.userId == member.id;
+    });
   }
 
   void _onTypes(List<TaskType> types) {

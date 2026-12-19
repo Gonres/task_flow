@@ -1,19 +1,28 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../domain/models/user.dart';
-import '../../core/widgets/user_avatar_icon.dart';
+import 'user_avatar_icon.dart';
 
-/// Sheet with checkboxes for choosing a task's assignees from [members].
-/// Closes with the chosen ids on Done, or with nothing when dismissed. Done
-/// stays disabled while nobody is chosen, because every task needs someone
-/// responsible.
+/// Sheet titled [title] with checkboxes for choosing people from
+/// [members], such as a task's assignees or a project's members. Closes
+/// with the chosen ids on Done, or with nothing when dismissed. Unless
+/// [allowsNone], Done stays disabled while nobody is chosen, because every
+/// task needs someone responsible.
 class MemberPickerDialog extends StatefulWidget {
-  const new({super.key, required this.members, required this.selectedIds});
+  const new({
+    super.key,
+    required this.title,
+    required this.members,
+    required this.selectedIds,
+    this.allowsNone = false,
+  });
 
   static const Key doneButtonKey = Key('memberPickerDoneButton');
 
+  final String title;
   final List<User> members;
   final List<String> selectedIds;
+  final bool allowsNone;
 
   @override
   State<MemberPickerDialog> createState() => _MemberPickerDialogState();
@@ -37,11 +46,13 @@ class _MemberPickerDialogState extends State<MemberPickerDialog> {
             child: Row(
               children: <Widget>[
                 Expanded(
-                  child: Text('Assignees', style: theme.textTheme.titleMedium),
+                  child: Text(widget.title, style: theme.textTheme.titleMedium),
                 ),
                 TextButton(
                   key: MemberPickerDialog.doneButtonKey,
-                  onPressed: _selected.isEmpty ? null : _confirm,
+                  onPressed: _selected.isEmpty && !widget.allowsNone
+                      ? null
+                      : _confirm,
                   child: const Text('Done'),
                 ),
               ],

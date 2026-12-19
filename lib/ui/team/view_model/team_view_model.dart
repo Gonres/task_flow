@@ -8,6 +8,7 @@ import '../../../data/repositories/repository_exception.dart';
 import '../../../data/repositories/task/task_repository.dart';
 import '../../../domain/models/progress.dart';
 import '../../../domain/models/project.dart';
+import '../../../domain/models/project_membership.dart';
 import '../../../domain/models/scheduled_task.dart';
 import '../../../domain/models/task_status.dart';
 import '../../../domain/models/user.dart';
@@ -22,7 +23,7 @@ import 'team_section.dart';
 
 /// Holds the team tab's state (UC-10): the team's progress this week,
 /// members with their roles and workload for the coming week, removed
-/// members, projects and workflow statuses. Everyone can see them; only
+/// members, projects with their members, and workflow statuses. Everyone can see them; only
 /// admins can change them. The database enforces that too, so the checks here only keep the
 /// screen honest.
 class TeamViewModel extends ChangeNotifier {
@@ -44,6 +45,12 @@ class TeamViewModel extends ChangeNotifier {
       }, onError: _onLoadError),
       _projectRepository.streamProjects().listen((List<Project> projects) {
         _projects = projects;
+        notifyListeners();
+      }, onError: _onLoadError),
+      _projectRepository.streamMemberships().listen((
+        List<ProjectMembership> memberships,
+      ) {
+        _memberships = memberships;
         notifyListeners();
       }, onError: _onLoadError),
       _taskRepository.streamStatuses().listen((List<TaskStatus> statuses) {
@@ -82,6 +89,7 @@ class TeamViewModel extends ChangeNotifier {
   TeamSection _section = TeamSection.members;
   List<User> _members = <User>[];
   List<Project> _projects = <Project>[];
+  List<ProjectMembership> _memberships = <ProjectMembership>[];
   List<TaskStatus> _statuses = <TaskStatus>[];
   List<ScheduledTask> _week = <ScheduledTask>[];
   String? _loadError;
@@ -109,6 +117,21 @@ class TeamViewModel extends ChangeNotifier {
       ..._projects.where((Project p) => !p.isArchived),
       ..._projects.where((Project p) => p.isArchived),
     ];
+  }
+
+  /// Ids of the members of [project], who see its tasks and can be
+  /// assigned to them.
+  List<String> memberIdsOf(Project project) {
+    return <String>[
+      for (final ProjectMembership m in _memberships)
+        if (m.projectId == project.id) m.userId,
+    ];
+  }
+
+  /// How many people are in [project], such as "3 members".
+  String memberCountLabel(Project project) {
+    final int count = memberIdsOf(project).length;
+    return count == 1 ? '1 member' : '$count members';
   }
 
   /// Unfinished work of [member] in the coming seven days.
@@ -248,6 +271,29 @@ class TeamViewModel extends ChangeNotifier {
     });
   }
 
+  /// Makes the members with [userIds] the members of [project], adding the
+  /// new ones and taking the others off. People taken off lose sight of the
+  /// project's tasks; tasks only they were assigned to move to the signed-in
+  /// admin. Returns the error to show, or null on success.
+  Future<String?> updateProjectMembers(
+    Project project,
+    List<String> userIds,
+  ) async {
+    if (!isAdmin) {
+      return _adminsOnly;
+    }
+    final Set<String> current = memberIdsOf(project).toSet();
+    final Set<String> wanted = userIds.toSet();
+    return runGuarded(() async {
+      for (final String userId in wanted.difference(current)) {
+        await _updateMembership(project, userId, isMember: true);
+      }
+      for (final String userId in current.difference(wanted)) {
+        await _updateMembership(project, userId, isMember: false);
+      }
+    });
+  }
+
   /// Renames [status] to [name], refusing names another status already
   /// has. Returns the error to show, or null on success.
   Future<String?> renameStatus(TaskStatus status, String name) async {
@@ -286,6 +332,18 @@ class TeamViewModel extends ChangeNotifier {
       subscription.cancel();
     }
     super.dispose();
+  }
+
+  Future<void> _updateMembership(
+    Project project,
+    String userId, {
+    required bool isMember,
+  }) {
+    return _projectRepository.updateMembership(
+      projectId: project.id,
+      userId: userId,
+      isMember: isMember,
+    );
   }
 
   /// Monday of the week with today.
