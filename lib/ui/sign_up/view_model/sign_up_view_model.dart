@@ -1,7 +1,7 @@
 import 'package:flutter/foundation.dart';
 
-import '../../../data/repositories/auth_exception.dart';
-import '../../../data/repositories/auth_repository.dart';
+import '../../../data/repositories/auth/auth_exception.dart';
+import '../../../data/repositories/auth/auth_repository.dart';
 import '../../../domain/models/user.dart';
 import '../../core/validation/validate_email.dart';
 

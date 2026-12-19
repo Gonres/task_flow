@@ -1,9 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../../data/repositories/auth_repository.dart';
-import '../../../data/repositories/member_repository.dart';
-import '../../../data/repositories/project_repository.dart';
-import '../../../data/repositories/task_repository.dart';
+import '../../../data/repositories/auth/auth_repository.dart';
+import '../../../data/repositories/member/member_repository.dart';
+import '../../../data/repositories/project/project_repository.dart';
+import '../../../data/repositories/task/task_repository.dart';
 
 /// Makes the app's repositories available to every screen below it, so that
 /// they don't have to be passed through login and sign-up to reach the

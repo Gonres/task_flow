@@ -1,11 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 
-import 'data/repositories/auth_repository.dart';
-import 'data/repositories/fake_theme_mode_repository.dart';
-import 'data/repositories/member_repository.dart';
-import 'data/repositories/project_repository.dart';
-import 'data/repositories/task_repository.dart';
-import 'data/repositories/theme_mode_repository.dart';
+import 'data/repositories/auth/auth_repository.dart';
+import 'data/repositories/member/member_repository.dart';
+import 'data/repositories/project/project_repository.dart';
+import 'data/repositories/task/task_repository.dart';
+import 'data/repositories/theme_mode/fake_theme_mode_repository.dart';
+import 'data/repositories/theme_mode/theme_mode_repository.dart';
 import 'domain/models/user.dart';
 import 'ui/core/theme/app_theme.dart';
 import 'ui/core/theme/theme_mode_scope.dart';
@@ -96,8 +96,8 @@ class _TaskFlowAppState extends State<TaskFlowApp> {
     return MaterialApp(
       title: 'TaskFlow',
       debugShowCheckedModeBanner: false,
-      theme: AppTheme.light,
-      darkTheme: AppTheme.dark,
+      theme: AppTheme.instance.light,
+      darkTheme: AppTheme.instance.dark,
       themeMode: _themeModeViewModel.themeMode,
       home: user == null
           ? LoginScreen(viewModel: _loginViewModel)

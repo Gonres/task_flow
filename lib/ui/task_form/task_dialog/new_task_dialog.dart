@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../../data/repositories/project_repository.dart';
-import '../../../data/repositories/task_repository.dart';
+import '../../../data/repositories/project/project_repository.dart';
+import '../../../data/repositories/task/task_repository.dart';
 import '../../../domain/models/user.dart';
 import '../task_fields/description_standalone_field.dart';
 import '../task_fields/estimate_standalone_field.dart';

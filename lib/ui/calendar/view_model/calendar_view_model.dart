@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import '../../../data/repositories/repository_exception.dart';
-import '../../../data/repositories/task_repository.dart';
+import '../../../data/repositories/task/task_repository.dart';
 import '../../../domain/models/scheduled_task.dart';
 import '../../../domain/models/task_status.dart';
 import '../../../domain/models/user.dart';

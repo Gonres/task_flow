@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../../data/repositories/auth_repository.dart';
-import '../../../data/repositories/member_repository.dart';
-import '../../../data/repositories/task_repository.dart';
+import '../../../data/repositories/auth/auth_repository.dart';
+import '../../../data/repositories/member/member_repository.dart';
+import '../../../data/repositories/task/task_repository.dart';
 import '../../../domain/models/user.dart';
 import '../../core/theme/theme_mode_scope.dart';
 import '../../core/theme/theme_mode_view_model.dart';

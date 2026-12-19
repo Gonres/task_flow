@@ -2,9 +2,9 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
-import '../../../data/repositories/member_repository.dart';
-import '../../../data/repositories/project_repository.dart';
-import '../../../data/repositories/task_repository.dart';
+import '../../../data/repositories/member/member_repository.dart';
+import '../../../data/repositories/project/project_repository.dart';
+import '../../../data/repositories/task/task_repository.dart';
 import '../../../domain/models/priority.dart';
 import '../../../domain/models/project.dart';
 import '../../../domain/models/task_filter.dart';

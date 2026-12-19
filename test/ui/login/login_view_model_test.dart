@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:task_flow/data/repositories/fake_auth_repository.dart';
+import 'package:task_flow/data/repositories/auth/fake_auth_repository.dart';
 import 'package:task_flow/domain/models/user.dart';
 import 'package:task_flow/ui/login/view_model/login_view_model.dart';
 

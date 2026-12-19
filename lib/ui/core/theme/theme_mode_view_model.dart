@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../../data/repositories/theme_mode_repository.dart';
+import '../../../data/repositories/theme_mode/theme_mode_repository.dart';
 
 /// Holds whether the app looks light, dark, or follows the device, chosen on
 /// the profile, and remembers the choice on this device.

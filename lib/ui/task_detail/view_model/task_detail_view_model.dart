@@ -2,10 +2,10 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
-import '../../../data/repositories/member_repository.dart';
-import '../../../data/repositories/project_repository.dart';
+import '../../../data/repositories/member/member_repository.dart';
+import '../../../data/repositories/project/project_repository.dart';
 import '../../../data/repositories/repository_exception.dart';
-import '../../../data/repositories/task_repository.dart';
+import '../../../data/repositories/task/task_repository.dart';
 import '../../../domain/models/comment.dart';
 import '../../../domain/models/escalation.dart';
 import '../../../domain/models/project.dart';

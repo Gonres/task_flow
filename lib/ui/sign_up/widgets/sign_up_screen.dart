@@ -1,7 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../data/repositories/auth_repository.dart';
+import '../../../data/repositories/auth/auth_repository.dart';
 import '../view_model/sign_up_view_model.dart';
 import 'sign_up_confirmation_panel.dart';
 import 'sign_up_small_pane.dart';

@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:task_flow/data/repositories/fake_project_repository.dart';
-import 'package:task_flow/data/repositories/fake_task_repository.dart';
+import 'package:task_flow/data/repositories/project/fake_project_repository.dart';
 import 'package:task_flow/data/repositories/repository_exception.dart';
+import 'package:task_flow/data/repositories/task/fake_task_repository.dart';
 import 'package:task_flow/domain/models/priority.dart';
 import 'package:task_flow/domain/models/project.dart';
 import 'package:task_flow/domain/models/recurrence_frequency.dart';
