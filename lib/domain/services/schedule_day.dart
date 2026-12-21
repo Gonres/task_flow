@@ -2,7 +2,6 @@ import '../models/default_task_statuses.dart';
 import '../models/scheduled_task.dart';
 import '../models/task.dart';
 import '../models/task_occurrence.dart';
-import 'recurs_on.dart';
 
 /// Returns the tasks scheduled on [date], highest priority first and then by
 /// title. Combines the stored [occurrences] on that day with the days of
@@ -28,7 +27,7 @@ List<ScheduledTask> scheduleDay({
     }
   }
   for (final Task task in tasksById.values) {
-    if (recursOn(task, date)) {
+    if (task.schedule.repeatsOn(date)) {
       scheduled.add(_unstartedDay(task, date));
     }
   }

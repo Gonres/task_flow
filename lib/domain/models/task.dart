@@ -1,6 +1,7 @@
 import 'escalation.dart';
 import 'priority.dart';
 import 'recurrence_frequency.dart';
+import 'task_schedule.dart';
 
 /// A unit of work recorded in the backlog. The task holds what the work is;
 /// when it happens and how far it got lives in its occurrences, so that a
@@ -61,4 +62,9 @@ class const Task({
   /// Whether the task repeats. One-time tasks are moved and escalated when
   /// missed, recurring ones are not.
   bool get isRecurring => recurrence != null;
+
+  /// When the task happens, built from [recurrence] and [startDate].
+  TaskSchedule get schedule {
+    return TaskSchedule.of(recurrence: recurrence, startDate: startDate);
+  }
 }

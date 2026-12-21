@@ -157,7 +157,10 @@ class SupabaseTaskDao implements TaskDao {
   }
 
   /// Opens a realtime channel that adds an event to [changes] whenever a
-  /// row of the task tables changes.
+  /// row of the task tables changes, or project membership does. Joining or
+  /// leaving a project changes which tasks row-level security shows without
+  /// touching any task row, so without it lists would keep tasks the user
+  /// can no longer open.
   RealtimeChannel _subscribeToChanges(StreamController<void> changes) {
     RealtimeChannel channel = _client.channel(
       'scheduled-tasks-${_channelCount++}',
@@ -166,6 +169,7 @@ class SupabaseTaskDao implements TaskDao {
       'tasks',
       'task_assignees',
       'task_occurrences',
+      'project_members',
     ]) {
       channel = channel.onPostgresChanges(
         event: PostgresChangeEvent.all,

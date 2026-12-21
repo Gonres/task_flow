@@ -2,12 +2,7 @@ import '../models/default_task_statuses.dart';
 import '../models/scheduled_task.dart';
 import '../models/task.dart';
 import '../models/task_occurrence.dart';
-import 'recurs_on.dart';
-
-/// How far ahead to look for a recurring task's next day. A monthly task on
-/// the 31st skips months without one, so a few months are always enough;
-/// a year leaves room for any pattern.
-const int _maxDaysAhead = 366;
+import '../models/task_schedule.dart';
 
 /// Returns every task in [tasks] once, for the backlog (UC-01): a one-time
 /// task with its stored occurrence, wherever that day is, and a recurring
@@ -30,9 +25,10 @@ List<ScheduledTask> scheduleBacklog({
   for (final Task task in tasks) {
     final List<TaskOccurrence> stored =
         occurrencesByTask[task.id] ?? const <TaskOccurrence>[];
-    final TaskOccurrence? occurrence = task.isRecurring
-        ? _nextRecurringDay(task, stored, today)
-        : _latest(stored);
+    final TaskOccurrence? occurrence = switch (task.schedule) {
+      OneTimeSchedule() => _latest(stored),
+      final TaskSchedule schedule => _nextRepeat(task, schedule, stored, today),
+    };
     if (occurrence != null) {
       backlog.add(ScheduledTask(task: task, occurrence: occurrence));
     }
@@ -53,29 +49,27 @@ TaskOccurrence? _latest(List<TaskOccurrence> stored) {
   return latest;
 }
 
-/// The first day on or after [today] on which the recurring [task] repeats,
+/// The first day on or after [today] on which [schedule] of [task] repeats,
 /// with the status stored for it in [stored], or null when it doesn't
-/// repeat within [_maxDaysAhead] days.
-TaskOccurrence? _nextRecurringDay(
+/// repeat within a year.
+TaskOccurrence? _nextRepeat(
   Task task,
+  TaskSchedule schedule,
   List<TaskOccurrence> stored,
   DateTime today,
 ) {
-  for (int offset = 0; offset < _maxDaysAhead; offset++) {
-    final DateTime day = DateTime(today.year, today.month, today.day + offset);
-    if (!recursOn(task, day)) {
-      continue;
-    }
-    for (final TaskOccurrence occurrence in stored) {
-      if (occurrence.date == day) {
-        return occurrence;
-      }
-    }
-    return TaskOccurrence(
-      taskId: task.id,
-      date: day,
-      statusId: defaultTaskStatuses.first.id,
-    );
+  final DateTime? day = schedule.nextRepeatOnOrAfter(today);
+  if (day == null) {
+    return null;
   }
-  return null;
+  for (final TaskOccurrence occurrence in stored) {
+    if (occurrence.date == day) {
+      return occurrence;
+    }
+  }
+  return TaskOccurrence(
+    taskId: task.id,
+    date: day,
+    statusId: defaultTaskStatuses.first.id,
+  );
 }

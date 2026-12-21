@@ -10,12 +10,11 @@ import '../../../domain/models/project.dart';
 import '../../../domain/models/recurrence_frequency.dart';
 import '../../../domain/models/task.dart';
 import '../../../domain/models/task_draft.dart';
+import '../../../domain/models/task_schedule.dart';
 import '../../../domain/models/task_type.dart';
 import '../../../domain/models/user.dart';
 import '../../../domain/services/date_only.dart';
-import '../../core/format/format_long_date.dart';
-import '../../core/format/month_names.dart';
-import '../../core/format/weekday_names.dart';
+import '../../core/format/format_schedule_summary.dart';
 
 /// Holds the task form's state. Saves a new task (UC-01), either once or on
 /// a repeating schedule (UC-03), assigned to [user] until an admin picks
@@ -175,16 +174,12 @@ class TaskFormViewModel extends ChangeNotifier {
   /// One sentence saying when the task will appear, such as "Every Thursday
   /// from 12 March", so that the user can check the schedule before saving.
   String get scheduleSummary {
-    if (!_isRecurring) {
-      return 'Once, on ${formatLongDate(_startDate)}';
-    }
-    final String from = '${_startDate.day} ${monthNames[_startDate.month - 1]}';
-    return switch (_frequency) {
-      RecurrenceFrequency.daily => 'Every day from $from',
-      RecurrenceFrequency.weekly =>
-        'Every ${weekdayNames[_startDate.weekday - 1]} from $from',
-      RecurrenceFrequency.monthly => _monthlySummary(from),
-    };
+    return formatScheduleSummary(
+      TaskSchedule.of(
+        recurrence: _isRecurring ? _frequency : null,
+        startDate: _startDate,
+      ),
+    );
   }
 
   /// Explains how the edited task's schedule can change, because the form
@@ -338,15 +333,5 @@ class TaskFormViewModel extends ChangeNotifier {
     _typeSubscription.cancel();
     _projectSubscription.cancel();
     super.dispose();
-  }
-
-  /// Summary of a monthly schedule starting [from]. Mentions skipped months
-  /// for days after the 28th, because those don't exist in every month.
-  String _monthlySummary(String from) {
-    final String summary = 'On day ${_startDate.day} of every month from $from';
-    if (_startDate.day > 28) {
-      return '$summary, skipping months without that day';
-    }
-    return summary;
   }
 }
